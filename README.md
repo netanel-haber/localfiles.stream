@@ -5,7 +5,7 @@ Embarrassingly or not, this was a successful vibe-ish coding experiment with cur
 
 # localfiles.stream
 
-A minimalistic, offline-first PWA for playing local audio and video files, with playback progress.
+A minimalistic, offline-first PWA for playing local audio and video files that remembers where you stopped.
 
 ## Features
 
@@ -27,7 +27,7 @@ A minimalistic, offline-first PWA for playing local audio and video files, with 
 - Most app logic lives in `main.js`.
 - Most UI styling lives in `style.css`.
 - `index.html` loads the app from `/main.js`; there is no `src/` nesting anymore.
-- Media metadata is persisted across Local Storage and IndexedDB. Preserve compatibility when adding fields by normalizing missing values.
+- File metadata is stored in Local Storage and file blobs in IndexedDB. Preserve compatibility when adding fields by normalizing missing values.
 
 ## Current UX Expectations
 
@@ -37,7 +37,7 @@ A minimalistic, offline-first PWA for playing local audio and video files, with 
 - Show the current file title in the main player area as well.
 - Render a red progress underline under each file title, including the current title in the main player area.
 - Files can show a `New` badge.
-- Uploading a file alone should not clear `New`.
+- Uploading a file should not by itself clear `New`.
 - Any playback start counts as interaction and should clear `New`, including autoplay after upload and autoplay when restoring the last played file.
 
 ## Workflow Preferences
@@ -52,12 +52,12 @@ A minimalistic, offline-first PWA for playing local audio and video files, with 
 - Do not count log removal as semantic compression unless the logging path itself is duplicated or structurally redundant.
 - If the user says to stay single-file, do not treat file-splitting as cleanup.
 - Prefer concrete helpers that collapse real repetition:
-  `title + badge + progress` rendering shared between sidebar and player.
-  Player event handlers that all start by reading `data-current-file-id`.
-  Repeated DB/store access paths and stored-file reconstruction.
-  Repeated launch/share/restore control flow.
-- Reject refactors that only hide code structure or move lines around without making the behavior flatter.
+  - `title + badge + progress` rendering repeated in sidebar and player.
+  - Player event handlers that all start by reading `data-current-file-id`.
+  - Repeated DB/store access paths and stored-file reconstruction.
+  - Repeated launch/share/restore control flow.
+- Reject refactors that only hide code structure or move lines around.
 - If a large LOC target cannot be reached honestly under the current constraints, say so plainly instead of padding the diff with fake cleanup.
-- In this repo, the honest ceiling for single-file sem-compress is much lower than "remove 500 lines" unless architecture changes are allowed.
+- In this repo, single-file sem-compress can remove far fewer than 500 lines unless architecture changes are allowed.
 
 </details>

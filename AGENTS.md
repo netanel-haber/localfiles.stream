@@ -7,4 +7,4 @@
 
 ## Workflow Notes
 
-- `npm run build` will not validate screenshot-level layout issues by itself; inspect the rendered UI or screenshots directly for spacing problems.
+- `npm run build` does not catch layout problems; inspect the rendered UI or screenshots directly for spacing problems.
