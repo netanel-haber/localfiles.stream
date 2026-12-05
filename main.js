@@ -557,7 +557,7 @@ async function addFiles(files) {
     sidebarOpen.val = true;
 
     // Show confirmation
-    alert(`${newFiles.length} files uploaded successfully!`);
+    alert(`${newFiles.length} file(s) added to your library!`);
 
     // Play the first new file
     setTimeout(() => {
