@@ -5,13 +5,7 @@ import { execSync } from 'child_process';
 // Get the current commit SHA at build time (not gh-pages branch)
 const getCommitSha = () => {
     try {
-        // First try to get from environment variable (for CI/CD builds)
-        if (process.env.VITE_COMMIT_SHA) {
-            return process.env.VITE_COMMIT_SHA;
-        }
-
-        // Get the current commit SHA (HEAD)
-        return execSync('git rev-parse HEAD').toString().trim();
+        return process.env.VITE_COMMIT_SHA || execSync('git rev-parse HEAD', { encoding: 'utf8' }).trim();
     } catch (error) {
         console.warn('Could not get commit SHA:', error);
         return 'unknown';
@@ -24,7 +18,6 @@ export default defineConfig({
     },
     server: {
         port: 5173,
-        strictPort: false,
         hmr: {
             protocol: 'ws',
             host: 'localhost',
@@ -42,6 +35,7 @@ export default defineConfig({
             strategies: 'injectManifest',
             srcDir: 'public',
             filename: 'sw.js',
+            includeAssets: ['fonts/InterVariable.woff2', 'fonts/Inter-LICENSE.txt'],
             manifest: {
                 name: 'localfiles.stream',
                 short_name: 'localfiles',
@@ -54,41 +48,35 @@ export default defineConfig({
                         src: 'icon.svg',
                         sizes: 'any',
                         type: 'image/svg+xml',
-                        purpose: 'any'
-                    }
+                        purpose: 'any',
+                    },
                 ],
                 share_target: {
-                    action: "/share-target",
-                    method: "POST",
-                    enctype: "multipart/form-data",
+                    action: '/share-target',
+                    method: 'POST',
+                    enctype: 'multipart/form-data',
                     params: {
                         files: [
                             {
-                                name: "media",
+                                name: 'media',
                                 accept: [
-                                    "audio/*",
-                                    "video/*",
-                                    "audio/mpeg",
-                                    "audio/mp3",
-                                    "audio/wav",
-                                    "audio/ogg",
-                                    "audio/m4a",
-                                    "video/mp4",
-                                    "video/webm",
-                                    "video/avi",
-                                    "video/mov"
-                                ]
-                            }
-                        ]
-                    }
+                                    'audio/*',
+                                    'video/*',
+                                    'audio/mpeg',
+                                    'audio/mp3',
+                                    'audio/wav',
+                                    'audio/ogg',
+                                    'audio/m4a',
+                                    'video/mp4',
+                                    'video/webm',
+                                    'video/avi',
+                                    'video/mov',
+                                ],
+                            },
+                        ],
+                    },
                 },
-            },
-            workbox: {
-                globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
-                navigateFallbackDenylist: [/^\/api\//, /^\/share-target$/],
-                skipWaiting: true,
-                clientsClaim: true,
             },
         }),
     ],
-}); 
+});

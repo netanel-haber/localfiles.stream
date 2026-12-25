@@ -16,7 +16,7 @@ A minimalistic, offline-first PWA for playing local audio and video files that r
 - [Vite](https://v5.vite.dev/) - Frontend build tool
 - [Vite PWA](https://vite-pwa-org.netlify.app/) - PWA plugin for Vite
 - [VanJS](https://vanjs.org/) - Ultra-lightweight reactive UI framework
-- [Pico CSS](https://picocss.com/) - Minimal CSS framework
+- [Inter 4.1](https://github.com/rsms/inter/releases/tag/v4.1) - Self-hosted variable font, distributed under the [SIL Open Font License 1.1](public/fonts/Inter-LICENSE.txt)
 
 <details>
 <summary>Agents</summary>
