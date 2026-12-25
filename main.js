@@ -465,7 +465,7 @@ function PlayerHeading() {
     return section(
       { class: "empty" },
       h2("No files yet"),
-      p("Audio or video · Up to 1,000 MiB each"),
+      p("Audio or video"),
       AddButton(),
     );
   }
