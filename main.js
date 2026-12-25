@@ -1,1220 +1,598 @@
 import "./style.css";
 import van from "vanjs-core";
 import { registerSW } from "virtual:pwa-register";
+import { formatLogMessage, openDatabase, objectStore, requestResult } from "./shared.js";
 
-// Debug mode - when enabled, all errors become unhandled and display on white screen
-const debugMode = van.state(
-  localStorage.getItem("debugMode") === "true" || window.location.hash === "#debug"
-);
-
-// Console log viewer for mobile debugging
-const consoleLogViewerOpen = van.state(false);
-const consoleLogs = van.state([]);
-const MAX_LOGS = 200;
-
-// Intercept console methods to capture logs
-const originalConsole = {
-  log: console.log,
-  error: console.error,
-  warn: console.warn,
-  info: console.info
+const {
+  a,
+  aside,
+  button,
+  code,
+  details,
+  dialog,
+  div,
+  footer,
+  h1,
+  h2,
+  header,
+  input,
+  li,
+  main,
+  nav,
+  p,
+  pre,
+  section,
+  span,
+  summary,
+  ul,
+  video,
+} = van.tags;
+const { svg, path } = van.tags("http://www.w3.org/2000/svg");
+const repository = "https://github.com/netanel-haber/localfiles.stream";
+const metadataKey = "localFilesAppMetadata";
+const debug = van.state(localStorage.getItem("debugMode") === "true" || location.hash === "#debug");
+const logs = van.state([]);
+const failure = van.state(null);
+const files = van.state([]);
+const loading = van.state(true);
+const current = van.state(null);
+const sidebarOpen = van.state(false);
+const narrow = matchMedia("(max-width: 767px)");
+const mobile = van.state(narrow.matches);
+const hasSidebar = van.derive(() => mobile.val || files.val.length > 0);
+narrow.onchange = () => {
+  mobile.val = narrow.matches;
+  sidebarOpen.val = false;
 };
 
-function addLogEntry(level, args) {
-  const timestamp = new Date().toLocaleTimeString();
-  const message = args.map(arg => {
-    if (typeof arg === 'object') {
-      try {
-        return JSON.stringify(arg, null, 2);
-      } catch (e) {
-        return String(arg);
-      }
-    }
-    return String(arg);
-  }).join(' ');
-
-  const newLogs = [...consoleLogs.val, { timestamp, level, message }];
-
-  // Keep only the last MAX_LOGS entries
-  if (newLogs.length > MAX_LOGS) {
-    newLogs.shift();
-  }
-
-  consoleLogs.val = newLogs;
+function log(level, message) {
+  const time = new Date().toLocaleTimeString();
+  const entries = [...logs.val, { time, level, message }];
+  if (entries.length > 200) entries.shift();
+  logs.val = entries;
 }
 
-['log', 'error', 'warn', 'info'].forEach(method => {
-  console[method] = function(...args) {
-    originalConsole[method].apply(console, args);
-    addLogEntry(method, args);
+for (const level of ["log", "error", "warn", "info"]) {
+  const original = console[level];
+  console[level] = (...args) => {
+    original.apply(console, args);
+    log(level, formatLogMessage(args, 2));
   };
+}
+navigator.serviceWorker?.addEventListener("message", ({ data }) => {
+  if (data?.type === "SW_LOG") log(data.level, data.message);
 });
 
-// Listen for log messages from service worker
-navigator.serviceWorker?.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SW_LOG') {
-    addLogEntry(event.data.level, [event.data.message]);
-  }
-});
+function showError(error, context = "") {
+  console.error(error, context);
+  failure.val = {
+    message: error.message || String(error),
+    details: [context, error.stack].filter(Boolean).join("\n"),
+  };
+}
 
 function handleError(error) {
   console.error(error);
-  if (debugMode.val) throw error;
+  if (debug.val) throw error;
 }
 
-// Global error display function
-function displayError(error, errorInfo = {}) {
-  console.error("Displaying error on screen:", error, errorInfo);
-
-  // Create error display container
-  const errorContainer = document.createElement("div");
-  errorContainer.id = "error-display";
-  errorContainer.style.cssText = `
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: white;
-    color: black;
-    padding: 20px;
-    overflow: auto;
-    z-index: 99999;
-    font-family: monospace;
-  `;
-
-  // Create pre element for error content
-  const errorPre = document.createElement("pre");
-  errorPre.style.cssText = `
-    white-space: pre-wrap;
-    word-wrap: break-word;
-    margin: 0;
-  `;
-
-  // Format error information
-  let errorText = "APPLICATION ERROR\n\n";
-
-  if (error instanceof Error) {
-    errorText += `Name: ${error.name}\n`;
-    errorText += `Message: ${error.message}\n\n`;
-    if (error.stack) {
-      errorText += `Stack Trace:\n${error.stack}\n\n`;
-    }
-  } else {
-    errorText += `Error: ${String(error)}\n\n`;
-  }
-
-  // Add additional error info
-  if (errorInfo.context) {
-    errorText += `Context: ${errorInfo.context}\n`;
-  }
-  if (errorInfo.filename) {
-    errorText += `File: ${errorInfo.filename}\n`;
-  }
-  if (errorInfo.lineno) {
-    errorText += `Line: ${errorInfo.lineno}\n`;
-  }
-  if (errorInfo.colno) {
-    errorText += `Column: ${errorInfo.colno}\n`;
-  }
-  if (errorInfo.reason) {
-    errorText += `\nRejection Reason:\n${errorInfo.reason}\n`;
-    if (errorInfo.promise) {
-      errorText += `Promise: ${errorInfo.promise}\n`;
-    }
-  }
-
-  errorPre.textContent = errorText;
-  errorContainer.appendChild(errorPre);
-
-  // Clear body and append error
-  document.body.innerHTML = "";
-  document.body.appendChild(errorContainer);
-}
-
-// Global error handler for uncaught exceptions
-window.onerror = function(message, filename, lineno, colno, error) {
-  displayError(error || new Error(message), {
-    filename,
-    lineno,
-    colno,
-    message
-  });
-  return true; // Prevent default error handling
+window.onerror = (message, source, line, column, error) => {
+  showError(error || new Error(message), `${source}:${line}:${column}`);
+  return true;
 };
-
-// Global error handler for unhandled promise rejections
-window.addEventListener("unhandledrejection", function(event) {
-  displayError(
-    event.reason instanceof Error ? event.reason : new Error(String(event.reason)),
-    {
-      reason: event.reason,
-      promise: event.promise
-    }
+window.addEventListener("unhandledrejection", (event) => {
+  showError(
+    event.reason ?? new Error("Unknown error"),
+    `Rejection Reason:\n${event.reason}\nPromise: ${event.promise}`,
   );
-  event.preventDefault(); // Prevent default error handling
+  event.preventDefault();
 });
 
-// Register service worker using Vite PWA's registration function
-let updateServiceWorker = () => Promise.resolve(false);
-if ("serviceWorker" in navigator) {
-  // Delay service worker registration until after page load
-  window.addEventListener("load", () => {
-    // This will correctly handle both dev and prod environments
-    updateServiceWorker = registerSW({
-      immediate: false, // Changed from true to false for delayed registration
-      onRegistered(r) {
-        console.log("Service worker has been registered");
-      },
-      onRegisterError(error) {
-        console.error("Service worker registration error", error);
-      },
-    });
+let updateServiceWorker;
+window.addEventListener("load", () => {
+  updateServiceWorker = registerSW({
+    onRegistered: () => console.log("Service worker registered"),
+    onRegisterError: (error) => console.error("Service worker registration error", error),
   });
-}
+});
 
-const { div, header, main, aside, h1, h2, button, input, label, span, dialog, nav, ul, li, p, a, img } = van.tags;
-
-// App state using IndexedDB
-const mediaFiles = van.state([]);
-const sidebarOpen = van.state(false);
-const isLoading = van.state(true);
-const isUpdating = van.state(false);
-const currentFileId = van.state(null);
-
-// Object URL tracking for cleanup
-const objectUrls = new Map();
-
-// Function to create and track object URLs
-function createAndTrackObjectURL(file) {
-  // Check if we already have an URL for this file
-  if (objectUrls.has(file.id)) {
-    return objectUrls.get(file.id);
-  }
-
-  // Create a new URL
-  const url = URL.createObjectURL(file.file);
-  objectUrls.set(file.id, url);
-  console.log(`Created and tracked blob URL for ${file.id}: ${url}`);
-  return url;
-}
-
-// Function to release object URLs
-function releaseObjectURL(fileId) {
-  if (objectUrls.has(fileId)) {
-    const url = objectUrls.get(fileId);
-    URL.revokeObjectURL(url);
-    objectUrls.delete(fileId);
-    console.log(`Released blob URL for ${fileId}`);
-  }
-}
-
-function normalizeMediaFileRecord(file) {
-  const progress = Number.isFinite(file.progress) ? file.progress : 0;
-  const duration = Number.isFinite(file.duration) ? file.duration : 0;
-  const interactedAt = typeof file.interactedAt === "string" ? file.interactedAt : null;
-  const isNew = typeof file.isNew === "boolean"
-    ? file.isNew
-    : !(interactedAt || progress > 0 || duration > 0);
-
-  return {
-    ...file,
-    progress,
-    duration,
-    interactedAt,
-    isNew,
-  };
-}
-
-function saveMediaFiles(updatedFiles) {
-  mediaFiles.val = updatedFiles;
-  saveMetadataToLocalStorage(updatedFiles);
-}
-
-function updateMediaFile(id, updater) {
-  let didUpdate = false;
-  const updatedFiles = mediaFiles.val.map((file) => {
-    if (file.id !== id) {
-      return file;
-    }
-
-    const nextFile = updater(file);
-    if (nextFile === file) {
-      return file;
-    }
-
-    didUpdate = true;
-    return normalizeMediaFileRecord(nextFile);
-  });
-
-  if (didUpdate) {
-    saveMediaFiles(updatedFiles);
-  }
-}
-
-function markFileInteracted(id) {
-  updateMediaFile(id, (file) => {
-    if (!file.isNew && file.interactedAt) {
-      return file;
-    }
-
-    return {
-      ...file,
-      isNew: false,
-      interactedAt: file.interactedAt || new Date().toISOString(),
-    };
-  });
-}
-
-function updateDuration(id, duration) {
-  if (!Number.isFinite(duration) || duration <= 0) {
-    return;
-  }
-
-  updateMediaFile(id, (file) => (
-    file.duration === duration ? file : { ...file, duration }
-  ));
-}
-
-function getCurrentFile() {
-  return mediaFiles.val.find((file) => file.id === currentFileId.val) || null;
-}
-
-function getFileProgressPercent(file) {
-  if (!file || !Number.isFinite(file.duration) || file.duration <= 0) {
-    return 0;
-  }
-
-  const currentProgress = Number.isFinite(file.progress) ? file.progress : 0;
-  return Math.max(0, Math.min(100, (currentProgress / file.duration) * 100));
-}
-
-// Initialize IndexedDB
-function initDB() {
-  return new Promise((resolve, reject) => {
-    // Check for storage availability first
-    if (!("indexedDB" in window)) {
-      const error = new Error("IndexedDB is not supported in this browser");
-      console.error(error);
-      return reject(error);
-    }
-
-    // Estimate storage usage and capacity
-    if (navigator.storage?.estimate) {
-      navigator.storage.estimate().then((estimate) => {
-        const percentUsed = (estimate.usage / estimate.quota) * 100;
-        console.log(`Storage usage: ${percentUsed.toFixed(2)}% of available quota`);
-        if (percentUsed > 80) {
-          console.warn("Storage is nearing capacity! Consider clearing some data.");
-        }
-      });
-    }
-
-    console.log("Opening IndexedDB...");
-    const request = indexedDB.open("localfilesDB", 2); // Updated version to match service worker
-
-    request.onupgradeneeded = (event) => {
-      console.log("Database upgrade needed, creating object stores");
-      const db = event.target.result;
-      if (!db.objectStoreNames.contains("mediaFiles")) {
-        // Object store will now hold { id: fileId, blob: File }
-        db.createObjectStore("mediaFiles", { keyPath: "id" });
-        console.log("mediaFiles object store created successfully");
-      }
-      if (!db.objectStoreNames.contains("sharedFiles")) {
-        // Object store for shared files from other apps
-        db.createObjectStore("sharedFiles", { keyPath: "id" });
-        console.log("sharedFiles object store created successfully");
-      }
-    };
-
-    request.onsuccess = (event) => {
-      console.log("IndexedDB opened successfully");
-      const db = event.target.result;
-
-      // Setup error handler for the database
-      db.onerror = (event) => {
-        console.error("Database error:", event.target.errorCode);
-      };
-
-      resolve(db);
-    };
-
-    request.onerror = (event) => {
-      const error = event.target.error;
-      console.error("IndexedDB error:", error);
-
-      // Check for known error types
-      if (error.name === "QuotaExceededError") {
-        alert("Storage quota exceeded. Please delete some files before adding more.");
-      } else {
-        alert(`Database error: ${error.message}`);
-      }
-
-      reject(error);
-    };
-  });
-}
-
-// IndexedDB Helper
-function dbOperation(db, storeName, mode, operation) {
-  return new Promise((resolve, reject) => {
-    if (!db) {
-      console.error(`Database not initialized`);
-      return reject(new Error("Database not initialized"));
-    }
-    const transaction = db.transaction(storeName, mode);
-    const request = operation(transaction.objectStore(storeName));
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = (e) => reject(e.target.error);
-  });
-}
-
-// IndexedDB Blob Storage Helper Functions
-const storeFileBlob = (db, fileId, fileBlob) =>
-  dbOperation(db, "mediaFiles", "readwrite", store => store.put({ id: fileId, blob: fileBlob }));
-
-const retrieveFileBlob = (db, fileId) =>
-  dbOperation(db, "mediaFiles", "readonly", store => store.get(fileId))
-    .then(result => result ? result.blob : null);
-
-const removeFileBlob = (db, fileId) =>
-  dbOperation(db, "mediaFiles", "readwrite", store => store.delete(fileId));
-
-const clearAllFileBlobs = (db) =>
-  dbOperation(db, "mediaFiles", "readwrite", store => store.clear());
-
-// Shared Files Helper Functions
-const retrieveSharedFiles = (db) =>
-  dbOperation(db, "sharedFiles", "readonly", store => store.getAll())
-    .then(result => result || []);
-
-const clearSharedFiles = (db) =>
-  dbOperation(db, "sharedFiles", "readwrite", store => store.clear());
-
-// Process shared files and add them to the main media library
-async function processSharedFiles() {
+async function checkForUpdates({ currentTarget }) {
+  currentTarget.disabled = true;
+  currentTarget.textContent = "Checking…";
+  console.log("Checking for updates...");
   try {
-    const db = await initDB();
-    const sharedFiles = await retrieveSharedFiles(db);
+    await updateServiceWorker?.(true);
+  } catch (error) {
+    console.error("Error checking for updates:", error);
+  } finally {
+    location.reload();
+  }
+}
 
-    if (sharedFiles.length > 0) {
-      console.log(`Found ${sharedFiles.length} shared files to process`);
+// Older libraries have no explicit New flag or interaction timestamp.
+function mediaFile({ progress, duration, interactedAt, isNew, ...meta }, file) {
+  if (!Number.isFinite(progress)) progress = 0;
+  if (!Number.isFinite(duration)) duration = 0;
+  if (typeof interactedAt !== "string") interactedAt = null;
+  if (typeof isNew !== "boolean") isNew = !(interactedAt || progress > 0 || duration > 0);
+  return { ...meta, file, playback: van.state({ progress, duration, interactedAt, isNew }) };
+}
 
-      // Convert shared files to the format expected by addFiles
-      const filesToAdd = sharedFiles.map(sharedFile => sharedFile.file);
-
-      // Add files to the main library
-      await addFiles(filesToAdd);
-
-      // Clear shared files after processing
-      await clearSharedFiles(db);
-
-      // Show notification
-      alert(`${sharedFiles.length} shared file(s) added to your library!`);
-
-      return true;
-    }
-
-    return false;
+function saveLibrary() {
+  try {
+    const metadata = files.val.map(({ file, playback, ...meta }) => ({ ...meta, ...playback.val }));
+    localStorage.setItem(metadataKey, JSON.stringify(metadata));
   } catch (error) {
     handleError(error);
-    return false;
+    if (error.name === "QuotaExceededError") alert("Storage full. Could not save the file list.");
   }
 }
 
-// Local Storage Metadata Helper Functions
-const LOCAL_STORAGE_METADATA_KEY = "localFilesAppMetadata";
-
-function getMetadataFromLocalStorage() {
+let database;
+async function getDatabase() {
+  if (database) return database;
   try {
-    const metadataJson = localStorage.getItem(LOCAL_STORAGE_METADATA_KEY);
-    return metadataJson ? JSON.parse(metadataJson) : [];
+    if (!window.indexedDB) throw new Error("IndexedDB is not supported in this browser");
+    database = await openDatabase();
+    database.onerror = (event) => console.error("Database error", event.target.error);
+    database.onclose = () => {
+      database = null;
+    };
+    console.log("IndexedDB opened");
+    return database;
   } catch (error) {
-    handleError(error);
-    return [];
+    alert(
+      error.name === "QuotaExceededError"
+        ? "Storage full. Delete files to free up space."
+        : `Database error: ${error.message}`,
+    );
+    throw error;
   }
 }
 
-function saveMetadataToLocalStorage(metadataArray) {
-  try {
-    // Ensure we don't store the actual file blob in local storage
-    const storableMetadata = metadataArray.map((file) => {
-      const { file: blob, ...meta } = file; // eslint-disable-line no-unused-vars
-      return meta;
-    });
-    localStorage.setItem(LOCAL_STORAGE_METADATA_KEY, JSON.stringify(storableMetadata));
-  } catch (error) {
-    handleError(error);
-    if (error.name === "QuotaExceededError") {
-      alert("Local Storage quota exceeded. Cannot save file list. Please clear some browser data.");
-    }
-  }
-}
-
-// Load data (Refactored)
-const loadData = async () => {
-  try {
-    isLoading.val = true;
-    console.log("Loading data...");
-    const db = await initDB();
-    const metadataArray = getMetadataFromLocalStorage();
-    console.log(`Loaded ${metadataArray.length} metadata entries from Local Storage.`);
-
-    const filesWithBlobs = [];
-    for (const meta of metadataArray) {
-      try {
-        const blob = await retrieveFileBlob(db, meta.id);
-        if (blob) {
-          filesWithBlobs.push(normalizeMediaFileRecord({ ...meta, file: blob }));
-        } else {
-          console.warn(`Blob not found in IndexedDB for file ID: ${meta.id}. Skipping file.`);
-        }
-      } catch (error) {
-        handleError(error);
-      }
-    }
-
-    mediaFiles.val = [...filesWithBlobs]; // Force reactivity
-    console.log(`Updated mediaFiles state with ${filesWithBlobs.length} files.`);
-    isLoading.val = false;
-    return mediaFiles.val;
-  } catch (error) {
-    handleError(error);
-    isLoading.val = false;
-    return [];
-  }
-};
-
-// Much simpler file handling function (Refactored)
-async function addFiles(files) {
-  // Made async
-  const MAX_FILE_SIZE = 1000 * 1024 * 1024; // 1000MB limit
-
-  if (!files || files.length === 0) {
-    console.error("No files selected");
-    return;
-  }
-
-  // Force remove any previous loading indicator
-  document.body.className = document.body.className.replace("is-uploading", "");
-
-  // Create temporary array
-  const newFiles = [];
-  const db = await initDB(); // Initialize DB connection once
-
-  // Process each file
-  for (let i = 0; i < files.length; i++) {
-    const file = files[i];
-    const fileName = file.name || `shared-file-${Date.now()}-${i}.${file.type.split('/')[1] || 'bin'}`;
-    console.log(`Processing file ${i + 1}/${files.length}: ${fileName}`);
-
-    // Skip files that are too large
-    if (file.size > MAX_FILE_SIZE) {
-      alert(`File ${fileName} exceeds the 1000MB size limit.`);
-      continue;
-    }
-
-    // Create a unique ID for this file
-    const fileId = `file-${Date.now()}-${i}`;
-
-    // Create the file object with just the essential info
-    const newFile = normalizeMediaFileRecord({
-      id: fileId,
-      name: fileName,
-      type: file.type,
-      size: file.size,
-      file: file, // Store the actual file object
-      progress: 0,
-      duration: 0,
-      isNew: true,
-      interactedAt: null,
-      dateAdded: new Date().toISOString(),
-    });
-
-    // Store the blob in IndexedDB
+async function loadLibrary() {
+  const db = await getDatabase();
+  const metadata = JSON.parse(localStorage.getItem(metadataKey) || "[]");
+  const library = [];
+  for (const meta of metadata) {
     try {
-      await storeFileBlob(db, newFile.id, newFile.file);
-      console.log(`Blob for ${newFile.name} stored in IndexedDB.`);
-      newFiles.push(newFile); // Add to array only if blob storage is successful
+      const record = await requestResult(objectStore(db, "mediaFiles").get(meta.id));
+      if (record?.blob) library.push(mediaFile(meta, record.blob));
+      else console.warn("Missing file in IndexedDB", meta.id);
     } catch (error) {
       handleError(error);
-      alert(`Could not save file ${newFile.name} due to a storage error.`);
-      continue; // Skip this file
     }
-    console.log(`File ${fileName} processed successfully`);
   }
+  files.val = library;
+  console.log(`Loaded ${library.length} of ${metadata.length} files`);
+}
 
-  // Update the state with all new files at once
-  if (newFiles.length > 0) {
-    console.log(`Adding ${newFiles.length} files to the library`);
+async function addFiles(incoming) {
+  const db = await getDatabase();
+  const added = [];
+  for (const [index, file] of incoming.entries()) {
+    const name = file.name || `shared-file-${Date.now()}-${index}.${file.type.split("/")[1] || "bin"}`;
+    if (file.size > 1000 * 1024 * 1024) {
+      alert(`${name} exceeds the 1,000 MiB limit.`);
+      continue;
+    }
+    const id = `file-${Date.now()}-${index}`;
+    console.log(`Processing file ${index + 1}/${incoming.length}: ${name}`);
+    try {
+      await requestResult(objectStore(db, "mediaFiles", "readwrite").put({ id, blob: file }));
+      const meta = { id, name, type: file.type, size: file.size, dateAdded: new Date().toISOString() };
+      added.push(mediaFile(meta, file));
+      console.log("Saved to IndexedDB", name);
+    } catch (error) {
+      handleError(error);
+      alert(`Storage error. Could not save ${name}.`);
+    }
+  }
+  if (added.length) {
+    files.val = [...files.val, ...added];
+    saveLibrary();
+    console.log(`Added ${added.length} files to library`);
+  }
+  return added;
+}
 
-    const updatedFiles = [...mediaFiles.val, ...newFiles];
-    saveMediaFiles(updatedFiles);
-    console.log("File metadata saved to Local Storage.");
+function playAddedFiles(added, shared = false) {
+  const count = added.length;
+  if (!count) return false;
+  alert(`${count} ${shared ? "shared " : ""}${count === 1 ? "file" : "files"} added`);
+  playFile(added[0]);
+  return true;
+}
 
-    // Open the sidebar
-    sidebarOpen.val = true;
+function updatePlayback(changes) {
+  const item = current.val;
+  if (!item) return;
+  item.playback.val = { ...item.playback.val, ...changes };
+  saveLibrary();
+}
 
-    // Show confirmation
-    alert(`${newFiles.length} file(s) added to your library!`);
-
-    // Play the first new file
-    setTimeout(() => {
-      playFile(newFiles[0], { markInteracted: true });
-    }, 500);
+function updateDuration() {
+  const { duration } = player;
+  if (Number.isFinite(duration) && duration > 0 && duration !== current.val?.playback.val.duration) {
+    updatePlayback({ duration });
   }
 }
 
-// Add a dedicated function to play files
-function playFile(file, { markInteracted = false } = {}) {
-  console.log("Attempting to play file:", file);
+const player = video({
+  id: "media-player",
+  controls: true,
+  controlsList: "nodownload",
+  playsinline: true,
+  preload: "auto",
+  onloadedmetadata: updateDuration,
+  ondurationchange: updateDuration,
+  ontimeupdate: () => updatePlayback({ progress: player.currentTime }),
+  onended: () => {
+    console.log("Media ended");
+    if (Number.isFinite(player.duration)) updatePlayback({ progress: player.duration });
+  },
+  onplay: () => {
+    const item = current.val;
+    if (!item) return;
+    console.log("Media started playing", item.name);
+    const { isNew, interactedAt } = item.playback.val;
+    if (isNew || !interactedAt) {
+      updatePlayback({ isNew: false, interactedAt: interactedAt || new Date().toISOString() });
+    }
+  },
+  onerror: () => {
+    console.error("Media player error", player.error);
+    alert(`Error playing media: ${player.error?.message || "Unknown error"}`);
+    stopPlayback();
+  },
+});
 
+// Only the selected file needs a live blob URL.
+let sourceUrl;
+function stopPlayback() {
+  current.val = null;
+  player.pause();
+  player.removeAttribute("src");
+  player.load();
+  if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+  sourceUrl = null;
+}
+
+async function playFile(item) {
   try {
-    const player = document.getElementById("media-player");
-    if (!player) {
-      console.error("Media player element not found");
-      alert("Media player not found. Please refresh the page.");
+    console.log("Opening file", item.name);
+    stopPlayback();
+    if (item.file instanceof Blob) sourceUrl = URL.createObjectURL(item.file);
+    else if (typeof item.data !== "string" || !item.data) {
+      alert(`Cannot play ${item.name}: Invalid source format`);
       return;
     }
-
-    // Make sure video container is visible
-    const videoContainer = document.getElementById("video-container");
-    if (videoContainer) {
-      videoContainer.style.display = "block";
+    current.val = item;
+    closeSidebar();
+    player.classList.toggle(
+      "audio",
+      item.file?.type?.startsWith("audio/") || item.type?.startsWith("audio/"),
+    );
+    player.src = sourceUrl || item.data;
+    player.currentTime = item.playback.val.progress;
+    await player.play();
+    if (current.val === item) {
+      localStorage.setItem("lastPlayedFileId", item.id);
+      console.log("Saved last played file", item.id);
     }
+  } catch (error) {
+    // Autoplay may be blocked. Keep the native controls available.
+    if (error.name !== "AbortError") console.warn("Playback", error);
+  }
+}
 
-    // Hide the upload prompt
-    const uploadPrompt = document.querySelector(".upload-prompt");
-    if (uploadPrompt) {
-      uploadPrompt.style.display = "none";
-    }
-
-    // Get or create a URL for the file
-    let sourceUrl;
-    if (file.file && file.file instanceof Blob) {
-      // Create a tracked object URL
-      sourceUrl = createAndTrackObjectURL(file);
-    } else if (file.data && typeof file.data === "string") {
-      // Use existing data URL or blob URL
-      sourceUrl = file.data;
-    } else {
-      console.error("File has no playable source:", file);
-      alert(`Cannot play ${file.name || "file"}: Invalid source format`);
-      return;
-    }
-
-    // Set the source
-    console.log(`Setting player source to: ${sourceUrl}`);
-    if (markInteracted) {
-      markFileInteracted(file.id);
-    }
-    currentFileId.val = file.id;
-    player.src = sourceUrl;
-    player.setAttribute("data-current-file-id", file.id); // Tag player with file ID
-
-    // Set the time if available
-    if (typeof file.progress === "number") {
-      player.currentTime = file.progress;
-    }
-
-    // Close sidebar on mobile
-    if (window.innerWidth < 768) {
-      sidebarOpen.val = false;
-    }
-
-    // Force play with a slight delay
-    setTimeout(() => {
-      const playPromise = player.play();
-      if (playPromise !== undefined) {
-        playPromise
-          .then(() => {
-            console.log(`Playing ${file.name || "file"} successfully`);
-            // Store this as the last played file
-            try {
-              localStorage.setItem("lastPlayedFileId", file.id);
-              console.log(`Set lastPlayedFileId to: ${file.id}`);
-            } catch (e) {
-              console.warn("Could not save lastPlayedFileId to Local Storage:", e);
-            }
-          })
-          .catch(console.error);
-      }
-    }, 300);
+async function deleteFiles(item) {
+  try {
+    const store = objectStore(await getDatabase(), "mediaFiles", "readwrite");
+    await requestResult(item ? store.delete(item.id) : store.clear());
+    console.log("Deleted from IndexedDB", item?.name ?? "all files");
   } catch (error) {
     handleError(error);
-    alert(`Error playing file: ${error.message}`);
-  }
-}
-
-function clearCurrentFileSelection(fileId = currentFileId.val) {
-  if (!fileId) {
+    alert("Could not remove files from the library.");
     return;
   }
 
-  if (currentFileId.val === fileId) {
-    currentFileId.val = null;
-  }
-
-  const player = document.getElementById("media-player");
-  if (player?.getAttribute("data-current-file-id") === fileId) {
-    player.pause();
-    player.removeAttribute("data-current-file-id");
-    player.removeAttribute("src");
-    player.load();
-  }
-
-  const videoContainer = document.getElementById("video-container");
-  if (videoContainer) {
-    videoContainer.style.display = "none";
-  }
-
+  if (!item || item === current.val) stopPlayback();
   try {
-    if (localStorage.getItem("lastPlayedFileId") === fileId) {
+    if (!item || item.id === localStorage.getItem("lastPlayedFileId")) {
       localStorage.removeItem("lastPlayedFileId");
     }
   } catch (error) {
-    console.warn("Could not update lastPlayedFileId in Local Storage:", error);
+    console.warn("Could not clear the last played file", error);
+  }
+  files.val = item ? files.val.filter((file) => file !== item) : [];
+  if (!files.val.length) closeSidebar();
+  saveLibrary();
+}
+
+async function handleLaunch() {
+  const params = new URLSearchParams(location.search);
+  const shared = params.get("shared") === "true";
+  const failed = params.get("error") === "share_failed";
+  if (shared || failed) history.replaceState({}, "", location.pathname);
+  if (failed && !shared) {
+    const error = new Error(params.get("error_msg") || "Failed to share files");
+    error.name = params.get("error_name") || "ShareError";
+    showError(error, "Android share operation");
+    return;
+  }
+
+  // An interrupted share can leave files queued even on a normal launch.
+  const db = await getDatabase();
+  const queued = await requestResult(objectStore(db, "sharedFiles").getAll());
+  if (queued.length) {
+    console.log(`Found ${queued.length} shared files`);
+    const added = await addFiles(queued.map(({ file }) => file));
+    // Finish the handoff before the confirmation can block the page.
+    await requestResult(objectStore(db, "sharedFiles", "readwrite").clear());
+    return playAddedFiles(added, true);
   }
 }
 
-// Make sure to release URLs when files are deleted
-async function deleteFile(id) {
-  // Made async
-  console.log(`Deleting file with ID: ${id}`);
-
-  // Release any object URL for this file
-  releaseObjectURL(id);
-
-  // Remove blob from IndexedDB
-  try {
-    const db = await initDB();
-    await removeFileBlob(db, id);
-    console.log(`Blob for file ID ${id} removed from IndexedDB.`);
-  } catch (error) {
-    handleError(error);
-  }
-
-  // Remove from state
-  const updatedFiles = mediaFiles.val.filter((file) => file.id !== id);
-
-  if (currentFileId.val === id) {
-    clearCurrentFileSelection(id);
-  }
-
-  // Update metadata in Local Storage
-  saveMediaFiles(updatedFiles);
-  console.log("File metadata updated in Local Storage after deletion.");
-}
-
-function deleteAllFiles() {
-  const confirmDialog = document.getElementById("confirm-dialog");
-  confirmDialog.showModal();
-}
-
-async function confirmDeleteAll() {
-  // Made async
-  clearCurrentFileSelection();
-
-  // Release all object URLs
-  objectUrls.forEach((url, id) => {
-    URL.revokeObjectURL(url);
-  });
-  objectUrls.clear();
-
-  // Clear blobs from IndexedDB
-  try {
-    const db = await initDB();
-    await clearAllFileBlobs(db);
-    console.log("All file blobs cleared from IndexedDB.");
-  } catch (error) {
-    handleError(error);
-    alert("Could not clear all stored file data. Please try again.");
-  }
-
-  // Clear metadata from Local Storage
-  saveMediaFiles([]);
-  console.log("File metadata cleared from Local Storage.");
-  document.getElementById("confirm-dialog").close();
-}
-
-function cancelDeleteAll() {
-  document.getElementById("confirm-dialog").close();
-}
-
-async function forceUpdate() {
-  isUpdating.val = true;
-  console.log("Checking for updates...");
-
-  try {
-    // Try to update via service worker API
-    await updateServiceWorker(true);
-
-    // Always reload to ensure we get the latest - the SW API doesn't reliably
-    // tell us if an update was found
-    window.location.reload();
-  } catch (error) {
-    console.error("Error checking for updates:", error);
-    // Reload anyway to try to get latest
-    window.location.reload();
-  }
-}
-
-function updateProgress(id, currentTime) {
-  updateMediaFile(id, (file) => ({ ...file, progress: currentTime }));
-}
-
-// Components
-function Sidebar() {
-  return aside(
-    {
-      class: van.derive(() => `sidebar ${sidebarOpen.val ? "open" : ""}`),
-      "aria-label": "File sidebar",
-    },
-    van.derive(() => {
-      const activeFileId = currentFileId.val;
-
-      if (isLoading.val) {
-        return div({ class: "loading-message" }, "Loading files...");
-      }
-
-      if (mediaFiles.val.length > 0) {
-        return div(
-          { class: "sidebar-body" },
-          ul(
-            {},
-            ...mediaFiles.val.map((file) => {
-              const displayName = file.name || "Unnamed File";
-
-              return li(
-                {
-                  class: `file-item${activeFileId === file.id ? " is-current" : ""}`,
-                  "data-id": file.id,
-                },
-                div(
-                  {
-                    class: "file-entry",
-                    role: "button",
-                    tabindex: 0,
-                    onclick: () => {
-                      console.log("Clicked on file:", file);
-                      playFile(file, { markInteracted: true });
-                    },
-                    onkeydown: (e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        playFile(file, { markInteracted: true });
-                      }
-                    },
-                  },
-                  div(
-                    { class: "file-title-row" },
-                    span({ class: "file-name" }, displayName),
-                    file.isNew ? span({ class: "new-badge" }, "New") : null,
-                  ),
-                  div(
-                    { class: "title-progress-track", "aria-hidden": "true" },
-                    span(
-                      {
-                        class: "title-progress-fill",
-                        style: `width: ${getFileProgressPercent(file).toFixed(2)}%`,
-                      },
-                    ),
-                  ),
-                ),
-                button(
-                  {
-                    class: "delete-btn outline",
-                    onclick: (e) => {
-                      e.stopPropagation();
-                      console.log(`Deleting file: ${file.id}`);
-                      deleteFile(file.id);
-                    },
-                  },
-                  "×",
-                ),
-              );
-            }),
-          ),
-          button(
-            {
-              class: "delete-all-btn outline",
-              onclick: deleteAllFiles,
-            },
-            "Delete All",
-          ),
-        );
-      }
-      return div({ class: "sidebar-body" }, div({ class: "empty-message" }, "No files added yet"));
-    }),
-    div(
-      { class: "sidebar-footer" },
-      div(
-        { class: "sidebar-footer-buttons" },
-        button(
-          {
-            class: van.derive(() => `debug-toggle ${debugMode.val ? "active" : ""}`),
-            onclick: () => {
-              debugMode.val = !debugMode.val;
-              localStorage.setItem("debugMode", debugMode.val);
-            },
-          },
-          van.derive(() => debugMode.val ? "Debug: ON" : "Debug: OFF"),
-        ),
-        button(
-          {
-            class: "force-update-btn",
-            onclick: forceUpdate,
-            disabled: van.derive(() => isUpdating.val),
-          },
-          van.derive(() => isUpdating.val ? "Checking..." : "Check for Updates"),
-        ),
-      ),
-      a(
-        {
-          href: `https://github.com/netanel-haber/localfiles.stream/commit/${__COMMIT_SHA__}`,
-          target: "_blank",
-          rel: "noopener noreferrer",
-          class: "commit-link",
+function FileTitle(item) {
+  return span(
+    { class: "file-title" },
+    span({ class: "file-name" }, item.name || "Unnamed file"),
+    () => (item.playback.val.isNew ? span({ class: "badge", "aria-label": "New, unplayed" }, "New") : ""),
+    span(
+      { class: "track", "aria-hidden": "true" },
+      span({
+        style: () => {
+          const { progress, duration } = item.playback.val;
+          const percent = duration > 0 ? (progress / duration) * 100 : 0;
+          return `width: ${Math.max(0, Math.min(100, percent))}%`;
         },
-        `${__COMMIT_SHA__.substring(0, 7)}`,
-      ),
+      }),
     ),
   );
 }
 
-function Header() {
-  return header(
-    {},
-
+function confirmDeleteAll() {
+  const prompt = dialog(
+    { "aria-labelledby": "confirm-title", onclose: () => prompt.remove() },
+    h2({ id: "confirm-title" }, "Remove all files from this library?"),
     div(
+      { class: "actions" },
+      button({ onclick: () => prompt.close(), autofocus: true }, "Cancel"),
       button(
         {
-          class: "hamburger outline",
+          class: "danger",
           onclick: () => {
-            sidebarOpen.val = !sidebarOpen.val;
+            prompt.close();
+            deleteFiles();
           },
         },
-        "☰",
-      ),
-      h1({}, "localfiles.stream"),
-      div({ class: "github-link" },
-        a(
-          { href: "https://github.com/netanel-haber/localfiles.stream", target: "_blank" },
-          img({
-            src: "https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png",
-            alt: "GitHub",
-          }),
-        ),
+        "Remove all",
       ),
     ),
-    div(
-      label({ class: "upload-btn", for: "file-upload" }, "Upload Files"),
-      input({
-        type: "file",
-        id: "file-upload",
-        accept: "audio/*,video/*",
-        multiple: true,
-        style: "display: none",
-        onchange: async (e) => {
-          try {
-            if (e.target.files && e.target.files.length > 0) {
-              await addFiles(e.target.files);
-              console.log(`Selected ${e.target.files.length} files`);
-            } else {
-              console.log("No files selected");
-            }
-            e.target.value = ""; // Reset input to allow selecting the same file again
-          } catch (error) {
-            handleError(error);
-            alert("Failed to process selected files. Please try again.");
-          }
-        },
-      }),
+  );
+  document.body.append(prompt);
+  prompt.showModal();
+}
+
+function FileItem(item) {
+  return li(
+    { "aria-current": () => (current.val === item ? "true" : "false") },
+    button({ class: "file-entry", onclick: () => playFile(item) }, FileTitle(item)),
+    button(
+      {
+        class: "remove",
+        "aria-label": `Remove ${item.name || "unnamed file"} from library`,
+        onclick: () => deleteFiles(item),
+      },
+      "×",
     ),
   );
 }
 
-function MediaPlayer() {
-  return div(
-    { class: "media-container" },
+function Sidebar() {
+  if (!hasSidebar.val) return "";
+  return aside(
+    { id: "files", "aria-label": "Files", inert: () => mobile.val && !sidebarOpen.val },
     div(
-      { class: "player-wrapper" },
-      van.derive(() => {
-        const currentFile = getCurrentFile();
-        if (!currentFile) {
-          return null;
-        }
-
-        return div(
-          { class: "current-media-header" },
-          div(
-            { class: "current-media-title-row" },
-            span({ class: "current-media-title" }, currentFile.name || "Unnamed File"),
-            currentFile.isNew ? span({ class: "new-badge current-media-badge" }, "New") : null,
-          ),
-          div(
-            { class: "title-progress-track current-title-progress", "aria-hidden": "true" },
-            span(
-              {
-                class: "title-progress-fill",
-                style: `width: ${getFileProgressPercent(currentFile).toFixed(2)}%`,
-              },
-            ),
-          ),
-        );
-      }),
-      div(
-        {
-          class: "upload-prompt",
-          style: van.derive(() => {
-            const shouldShow = !isLoading.val && mediaFiles.val.length === 0;
-            return shouldShow ? "display: flex" : "display: none";
-          }),
-        },
-        "Upload media files to start playing",
-      ),
-      div(
-        {
-          class: "loading-indicator",
-          style: van.derive(() => (isLoading.val ? "display: flex" : "display: none")),
-        },
-        "Loading your media files...",
-      ),
-      div(
-        {
-          id: "video-container",
-          class: "video-container",
-          style: "display: none;", // Initially hidden, will be shown when playing
-        },
-        div(
-          { class: "media-element-container" },
-          // Using a video element that can also play audio
-          van.tags.video({
-            id: "media-player",
-            controls: true,
-            preload: "auto",
-            controlsList: "nodownload",
-            playsinline: true,
-            onloadedmetadata: (e) => {
-              const fileId = e.target.getAttribute("data-current-file-id");
-              if (fileId) {
-                updateDuration(fileId, e.target.duration);
-              }
-            },
-            ondurationchange: (e) => {
-              const fileId = e.target.getAttribute("data-current-file-id");
-              if (fileId) {
-                updateDuration(fileId, e.target.duration);
-              }
-            },
-            ontimeupdate: (e) => {
-              const fileId = e.target.getAttribute("data-current-file-id");
-              if (fileId) {
-                updateProgress(fileId, e.target.currentTime);
-              }
-            },
-            onplay: (e) => {
-              console.log("Media started playing. File ID:", e.target.getAttribute("data-current-file-id"));
-            },
-            onended: (e) => {
-              console.log("Media ended. Saving final progress.");
-              const fileId = e.target.getAttribute("data-current-file-id");
-              if (fileId && e.target.duration && Number.isFinite(e.target.duration)) {
-                updateProgress(fileId, e.target.duration); // Save final position as full duration
-              }
-              e.target.removeAttribute("data-current-file-id"); // Clean up
-            },
-            onerror: (e) => {
-              console.error("Media player error:", e.target.error);
-              alert(`Error playing media: ${e.target.error ? e.target.error.message : "Unknown error"}`);
-              const fileId = e.target.getAttribute("data-current-file-id");
-              if (fileId && currentFileId.val === fileId) {
-                currentFileId.val = null;
-              }
-              e.target.removeAttribute("data-current-file-id"); // Clean up
-            },
-          }),
-        ),
-      ),
+      { class: "library" },
+      () => (files.val.length ? ul(files.val.map(FileItem)) : p("No files yet")),
+      () =>
+        files.val.length ? button({ class: "danger", onclick: confirmDeleteAll }, "Remove all") : AddButton(),
     ),
-    ConsoleLogViewer(),
+    Footer(),
   );
 }
 
-function ConfirmDialog() {
-  return dialog(
-    { id: "confirm-dialog" },
-    div(
-      { class: "dialog-content" },
-      h2({}, "Confirm Deletion"),
-      p({}, "Are you sure you want to delete all files?"),
-      div(
-        { class: "dialog-buttons" },
-        button({ onclick: cancelDeleteAll, class: "secondary" }, "Cancel"),
-        button({ onclick: confirmDeleteAll }, "Delete All"),
-      ),
-    ),
-  );
-}
-
-function ConsoleLogViewer() {
-  // Use a stable container that's always rendered, with CSS controlling visibility
-  return div(
-    {
-      class: van.derive(() => {
-        const classes = ['console-viewer'];
-        if (!debugMode.val) classes.push('hidden');
-        if (consoleLogViewerOpen.val) classes.push('open');
-        else classes.push('closed');
-        return classes.join(' ');
-      }),
-    },
-    div(
-      { class: "console-header" },
-      van.derive(() => span({}, `Console (${consoleLogs.val.length})`)),
-      div(
-        { class: "console-controls" },
-        button(
-          {
-            class: "console-btn",
-            onclick: () => {
-              consoleLogs.val = [];
-            },
-          },
-          "Clear"
-        ),
-        button(
-          {
-            class: "console-btn",
-            onclick: () => {
-              consoleLogViewerOpen.val = !consoleLogViewerOpen.val;
-            },
-          },
-          van.derive(() => consoleLogViewerOpen.val ? "▼" : "▲")
-        ),
-      ),
-    ),
-    van.derive(() => {
-      if (!consoleLogViewerOpen.val) return div({ class: "console-logs", style: "display: none;" });
-
-      return div(
-        {
-          class: "console-logs",
-          id: "console-logs-container",
-        },
-        ...consoleLogs.val.map((log) => {
-          return div(
-            { class: `console-entry console-${log.level}` },
-            span({ class: "console-timestamp" }, log.timestamp),
-            span({ class: "console-level" }, log.level.toUpperCase()),
-            van.tags.pre({ class: "console-message" }, log.message),
-          );
-        })
-      );
-    })
-  );
-}
-
-// Auto-scroll console to bottom when new logs are added
-van.derive(() => {
-  if (consoleLogViewerOpen.val && consoleLogs.val.length > 0) {
-    setTimeout(() => {
-      const container = document.getElementById('console-logs-container');
-      if (container) {
-        container.scrollTop = container.scrollHeight;
-      }
-    }, 10);
-  }
+const picker = input({
+  type: "file",
+  accept: "audio/*,video/*",
+  multiple: true,
+  hidden: true,
+  onchange: async () => {
+    const selected = Array.from(picker.files);
+    picker.value = "";
+    if (!selected.length) return;
+    try {
+      playAddedFiles(await addFiles(selected));
+    } catch (error) {
+      handleError(error);
+      alert("Could not add the selected files.");
+    }
+  },
 });
 
-// Main App
-function App() {
-  return div(
-    { id: "layout" },
-    Header(),
-    div({ class: "content" }, Sidebar(), main({}, MediaPlayer())),
-    ConfirmDialog(),
+function AddButton() {
+  return button({ class: "upload", onclick: () => picker.click() }, "Add files");
+}
+
+const menuButton = button(
+  {
+    id: "files-toggle",
+    "aria-controls": "files",
+    "aria-label": () => (sidebarOpen.val ? "Close file menu" : "Open file menu"),
+    "aria-expanded": () => String(sidebarOpen.val),
+    onclick: () => {
+      sidebarOpen.val = !sidebarOpen.val;
+    },
+  },
+  svg(
+    {
+      width: 24,
+      height: 24,
+      "aria-hidden": "true",
+      stroke: "currentColor",
+      "stroke-width": 2,
+      "stroke-linecap": "round",
+    },
+    path({ d: () => (sidebarOpen.val ? "M5 5L19 19M19 5L5 19" : "M3 6H21M3 12H21M3 18H21") }),
+  ),
+);
+
+function closeSidebar() {
+  if (!sidebarOpen.val) return;
+  sidebarOpen.val = false;
+  menuButton.focus();
+}
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !document.querySelector("dialog[open]")) closeSidebar();
+});
+
+function PlayerHeading() {
+  if (loading.val) return p({ role: "status" }, "Loading…");
+  if (!files.val.length) {
+    return section(
+      { class: "empty" },
+      h2("No files yet"),
+      p("Audio or video · Up to 1,000 MiB each"),
+      AddButton(),
+    );
+  }
+  return current.val ? h2(FileTitle(current.val)) : p("No file selected");
+}
+
+function Disclosure(label, content) {
+  const open = van.state(false);
+  return details(
+    {
+      ontoggle: ({ target }) => {
+        open.val = target.open;
+      },
+    },
+    summary(label),
+    () => (open.val ? content() : ""),
   );
 }
 
-// Initialize app
-(async () => {
-  // Clear IndexedDB and LocalStorage in development mode
-  const isDevelopment = import.meta.env.DEV;
+function ErrorBanner() {
+  const error = failure.val;
+  if (!error) return "";
+  return section(
+    { class: "error-banner", role: "alert" },
+    Disclosure(error.message, () => pre(error.details)),
+    button(
+      {
+        onclick: () => {
+          failure.val = null;
+        },
+      },
+      "Dismiss",
+    ),
+  );
+}
 
-  try {
-    // Force isLoading to be true at start
-    isLoading.val = true;
+function LogViewer() {
+  if (!debug.val) return "";
+  return section(
+    { class: "logs" },
+    Disclosure(
+      () => `Console (${logs.val.length})`,
+      () => {
+        const output = div(
+          { class: "output" },
+          logs.val.map(({ time, level, message }) =>
+            pre({ class: level }, `${time}  ${level.toUpperCase()}  ${message}`),
+          ),
+        );
+        requestAnimationFrame(() => {
+          output.scrollTop = output.scrollHeight;
+        });
+        return output;
+      },
+    ),
+    button(
+      {
+        onclick: () => {
+          logs.val = [];
+        },
+      },
+      "Clear",
+    ),
+  );
+}
 
-    // Mount the app first
-    console.log("Mounting app...");
-    van.add(document.getElementById("app"), App());
+function Footer() {
+  return footer(
+    nav(
+      a({ href: repository, target: "_blank", rel: "noopener noreferrer" }, "GitHub"),
+      a(
+        { href: `${repository}/commit/${__COMMIT_SHA__}`, target: "_blank", rel: "noopener noreferrer" },
+        "Build ",
+        code(__COMMIT_SHA__.slice(0, 7)),
+      ),
+    ),
+    button(
+      {
+        "aria-pressed": () => String(debug.val),
+        "aria-label": "Debug log",
+        onclick: () => {
+          debug.val = !debug.val;
+          localStorage.setItem("debugMode", debug.val);
+        },
+      },
+      () => (debug.val ? "Debug log on" : "Debug log off"),
+    ),
+    button({ class: "update", onclick: checkForUpdates }, "Check for updates"),
+  );
+}
 
-    // Now load data
-    await new Promise((resolve) => setTimeout(resolve, 100)); // Small delay to ensure DOM is ready
+van.add(
+  document.getElementById("app"),
+  header(menuButton, h1("localfiles", span(".stream")), picker, () => (files.val.length ? AddButton() : "")),
+  ErrorBanner,
+  div(
+    { class: "content" },
+    Sidebar,
+    () => (sidebarOpen.val ? div({ class: "scrim", onclick: closeSidebar }) : ""),
+    main(
+      { inert: sidebarOpen },
+      div({ class: "player" }, PlayerHeading, () => (current.val ? player : "")),
+    ),
+  ),
+  LogViewer,
+  () => (hasSidebar.val ? "" : Footer()),
+);
 
-    console.log("Loading data...");
-    await loadData();
+async function start() {
+  navigator.storage
+    ?.estimate?.()
+    .then(({ usage, quota }) => {
+      const percent = (usage / quota) * 100;
+      console.log(`Storage usage: ${percent.toFixed(2)}% of quota`);
+      if (percent > 80) console.warn("Storage is nearing capacity");
+    })
+    .catch(console.warn);
 
-    // Check for shared files (from Web Share Target API)
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('shared') === 'true') {
-      console.log("App opened with shared files, processing...");
-      await processSharedFiles();
-      // Clean up URL parameters
-      window.history.replaceState({}, document.title, window.location.pathname);
-    } else if (urlParams.get('error') === 'share_failed') {
-      console.error("Share operation failed");
-
-      // Get error details from URL params
-      const errorMsg = urlParams.get('error_msg');
-      const errorName = urlParams.get('error_name');
-
-      // Create a detailed error to display
-      const shareError = new Error(errorMsg || 'Failed to share files');
-      shareError.name = errorName || 'ShareError';
-
-      // Display the error on screen
-      displayError(shareError, {
-        message: 'Service worker share handler failed',
-        context: 'Android share operation'
-      });
-
-      // Clean up URL parameters
-      window.history.replaceState({}, document.title, window.location.pathname);
-    } else {
-      // Check for shared files anyway (in case URL params were missed)
-      await processSharedFiles();
-    }
-
-    console.log(`App initialized with ${mediaFiles.val.length} files`);
-
-    // Attempt to play the last played file
-    if (mediaFiles.val.length > 0) {
-      try {
-        const lastPlayedFileId = localStorage.getItem("lastPlayedFileId");
-        if (lastPlayedFileId) {
-          console.log(`Found lastPlayedFileId: ${lastPlayedFileId}`);
-          const fileToPlay = mediaFiles.val.find((f) => f.id === lastPlayedFileId);
-          if (fileToPlay) {
-            console.log("Attempting to autoplay last played file:", fileToPlay);
-            playFile(fileToPlay, { markInteracted: true });
-          } else {
-            console.log("Last played file ID found, but file not in current media list.");
-          }
-        }
-      } catch (e) {
-        console.warn("Could not retrieve or play lastPlayedFileId:", e);
-      }
-    }
-
-    // Make sure UI is updated
-    if (mediaFiles.val.length > 0) {
-      console.log("Files found, showing sidebar");
-    }
-  } catch (error) {
-    handleError(error);
-    isLoading.val = false;
+  await loadLibrary().catch(handleError);
+  loading.val = false;
+  if (await handleLaunch().catch(handleError)) return;
+  const last = localStorage.getItem("lastPlayedFileId");
+  const item = files.val.find((file) => file.id === last);
+  if (item) {
+    console.log("Restoring playback", item.name);
+    playFile(item);
   }
-})();
+}
+
+start().catch((error) => showError(error));
