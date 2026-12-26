@@ -237,6 +237,7 @@
       .file-entry {
         flex: 1;
         min-width: 0;
+        row-gap: 12px;
         padding: 12px 8px 12px 12px;
         text-align: left;
         line-height: 22px;
@@ -277,7 +278,6 @@
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
         align-items: start;
-        row-gap: 12px;
       }
 
       .file-name,
@@ -297,7 +297,7 @@
         background: #ff66661a;
       }
 
-      .file-title::after {
+      .file-entry::after {
         content: "";
         grid-column: 1/-1;
         height: 3px;
@@ -371,6 +371,12 @@
         height: 56px;
         min-height: 56px;
         background: transparent;
+      }
+
+      /* Blink keeps rotated sliders on the track even when a drag starts
+         vertically. Otherwise the timeline can seek using the screen X. */
+      video.audio::-webkit-media-controls-timeline {
+        transform: rotate(0deg);
       }
 
       .empty,
@@ -690,11 +696,9 @@
 
     <template id="file-row">
       <li>
-        <button class="file-entry">
-          <span class="file-title">
-            <span class="file-name"></span>
-            <span class="badge" aria-label="New, unplayed">New</span>
-          </span>
+        <button class="file-entry file-title">
+          <span class="file-name"></span>
+          <span class="badge" aria-label="New, unplayed">New</span>
         </button>
         <button class="remove">×</button>
       </li>
@@ -850,19 +854,19 @@
         return true;
       }
 
-      function showProgress(title, item) {
+      function showProgress(row, item) {
         const percent = item.duration > 0 ? (item.progress / item.duration) * 100 : 0;
-        title.style.setProperty("--played", `${percent}%`);
-        title.querySelector(".badge").hidden = !item.isNew;
+        row.style.setProperty("--played", `${percent}%`);
       }
       function showTitle(title, item) {
         title.querySelector(".file-name").textContent = item.name || "Unnamed file";
-        showProgress(title, item);
+        title.querySelector(".badge").hidden = !item.isNew;
       }
 
       function addRow(item) {
         const row = $("#file-row").content.firstElementChild.cloneNode(true);
-        showTitle(row.querySelector(".file-title"), item);
+        showTitle(row, item);
+        showProgress(row, item);
         row.setAttribute("aria-current", current === item);
         row.querySelector(".file-entry").onclick = () => playFile(item);
         const remove = row.querySelector(".remove");
@@ -984,13 +988,14 @@
         if (!current || !player.src) return;
         if (Number.isFinite(player.duration)) current.duration = player.duration;
         if (player.readyState && type !== "durationchange") current.progress = player.currentTime;
+        const row = rows.get(current.id);
         if (type === "play") {
           current.isNew = false;
           current.interactedAt ??= new Date().toISOString();
+          heading.querySelector(".badge").hidden = true;
+          if (row) row.querySelector(".badge").hidden = true;
         }
-        showProgress(heading, current);
-        const row = rows.get(current.id);
-        if (row) showProgress(row.querySelector(".file-title"), current);
+        if (row) showProgress(row, current);
         if (type === "durationchange" || (type === "timeupdate" && performance.now() - lastSave < 5000))
           return;
         const { id, progress, duration, interactedAt, isNew } = current;

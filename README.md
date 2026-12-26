@@ -30,7 +30,7 @@ A minimalistic, offline-first PWA for playing local audio and video files that r
 - Sidebar file titles should wrap to show the full name. Prefer normal whitespace wrapping and use `overflow-wrap: break-word` only as fallback.
 - The currently playing file should be visibly highlighted in the sidebar.
 - Show the current file title in the main player area as well.
-- Render a red progress underline under each file title, including the current title in the main player area.
+- Keep red progress underlines in the sidebar only. The player already has a seek bar.
 - Files can show a `New` badge.
 - Uploading a file should not by itself clear `New`.
 - Any playback start counts as interaction and should clear `New`, including autoplay after upload and autoplay when restoring the last played file.
@@ -47,7 +47,7 @@ A minimalistic, offline-first PWA for playing local audio and video files that r
 - Do not count log removal as semantic compression unless the logging path itself is duplicated or structurally redundant.
 - If the user says to stay single-file, do not treat file-splitting as cleanup.
 - Prefer concrete helpers that collapse real repetition:
-  - `title + badge + progress` rendering repeated in sidebar and player.
+  - File titles and badges shared by the sidebar and player.
   - Player event handlers that update the active file.
   - Repeated DB/store access paths and stored-file reconstruction.
   - Repeated launch/share/restore control flow.
