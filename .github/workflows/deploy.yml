@@ -1,4 +1,4 @@
-name: Bun CI
+name: Deploy to GitHub Pages
 
 on:
   push:
@@ -11,9 +11,11 @@ jobs:
       contents: write # Needed to push to gh-pages branch
     steps:
       - uses: actions/checkout@v5
-      - uses: oven-sh/setup-bun@v2.0.2
-      - run: bun i
-      - run: bun run build
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
       - name: Deploy
         uses: peaceiris/actions-gh-pages@v4
         with:
