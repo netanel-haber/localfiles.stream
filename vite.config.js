@@ -16,6 +16,9 @@ export default defineConfig({
     define: {
         __COMMIT_SHA__: JSON.stringify(getCommitSha()),
     },
+    build: {
+        modulePreload: false,
+    },
     server: {
         port: 5173,
         hmr: {
@@ -25,8 +28,20 @@ export default defineConfig({
         },
     },
     plugins: [
+        {
+            // Vite extracts inline modules. Put the bundled entry back in the precached page.
+            name: 'inline-app',
+            apply: 'build',
+            transformIndexHtml(html, { chunk, bundle }) {
+                const tag = `<script type="module" crossorigin src="/${chunk.fileName}"></script>`;
+                if (!html.includes(tag)) throw new Error('Missing app entry script');
+                delete bundle[chunk.fileName];
+                const code = chunk.code.replace(/<\/script/gi, '<\\/script');
+                return html.replace(tag, () => `<script type="module">${code}</script>`);
+            },
+        },
         VitePWA({
-            registerType: 'prompt',
+            injectRegister: 'inline',
             devOptions: {
                 enabled: true,
                 type: 'module',

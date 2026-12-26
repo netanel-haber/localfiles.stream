@@ -36,17 +36,24 @@ export async function read(name, query) {
 }
 
 // A successful put can still roll back. Publish metadata only after commit.
-export async function write(name, change) {
+export async function write(stores, change) {
   const db = await openDatabase();
-  const tx = db.transaction(name, "readwrite");
+  const tx = db.transaction(stores, "readwrite");
   return new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve();
     tx.onabort = () => reject(tx.error);
     try {
-      change(tx.objectStore(name));
+      change(...stores.map((name) => tx.objectStore(name)));
     } catch (error) {
       tx.abort();
       reject(error);
     }
   });
+}
+export const maxFileSize = 1000 * 1024 * 1024;
+
+export function fileMetadata(file, index) {
+  const id = `file-${Date.now()}-${String(index).padStart(6, "0")}-${crypto.randomUUID()}`;
+  const name = file.name || `shared-${id}.${file.type.split("/")[1] || "bin"}`;
+  return { id, name, type: file.type, size: file.size, dateAdded: new Date().toISOString() };
 }
