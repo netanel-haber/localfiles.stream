@@ -1,19 +1,1129 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Play your local audio/video files offline" />
+    <meta name="theme-color" content="#121212" />
+    <link
+      rel="preload"
+      href="/fonts/InterVariable.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      fetchpriority="low"
+    />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon-maskable.png" />
+    <title>localfiles.stream</title>
+    <style>
+      @font-face {
+        font-family: Inter;
+        src: url("/fonts/InterVariable.woff2") format("woff2");
+        font-weight: 100 900;
+        font-display: swap;
+      }
 
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Play your local audio/video files offline">
-  <meta name="theme-color" content="#121212">
-  <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low">
-  <link rel="icon" href="/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/icon-maskable.png">
-  <title>localfiles.stream</title>
-</head>
+      :root {
+        color-scheme: dark;
+        --brand: #646cff;
+        --surface: #1c1c1e;
+        --divider: #343437;
+        --text: #f4f4f5;
+        --muted: #a7a7b0;
+        --danger: #ff8a8a;
+        --gutter: 28px;
+        font:
+          450 15px/1.5 Inter,
+          system-ui,
+          sans-serif;
+        letter-spacing: -0.015em;
+        color: var(--text);
+        background: #121212;
+      }
 
-<body>
-  <div id="app"></div>
-  <script type="module" src="/main.js"></script>
-<!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ae0e970ad45d41eaa6bdf79fe100283f"}'></script><!-- End Cloudflare Web Analytics -->
+      * {
+        box-sizing: border-box;
+      }
+
+      body,
+      h1,
+      h2,
+      ul,
+      p,
+      pre {
+        margin: 0;
+      }
+
+      #app,
+      aside,
+      .player,
+      ul {
+        display: flex;
+        flex-direction: column;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      #app {
+        height: 100vh;
+        height: 100dvh;
+      }
+
+      header,
+      footer,
+      footer nav,
+      footer a,
+      .toast:not([hidden]),
+      .skip-controls,
+      .actions,
+      .logs,
+      .error-banner {
+        display: flex;
+        align-items: center;
+      }
+
+      header {
+        min-height: 68px;
+        padding: 12px var(--gutter);
+        gap: 8px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--divider);
+      }
+
+      h1,
+      h2 {
+        font-weight: 600;
+        line-height: 1.3;
+        letter-spacing: -0.025em;
+      }
+
+      h1 {
+        margin-right: auto;
+        font-size: 20px;
+        letter-spacing: -0.04em;
+      }
+
+      h1 span,
+      p,
+      footer {
+        color: var(--muted);
+      }
+
+      h2 {
+        font-size: 24px;
+        text-wrap: balance;
+      }
+
+      a,
+      button,
+      summary {
+        cursor: pointer;
+        color: inherit;
+        text-decoration: none;
+        transition:
+          color 120ms,
+          background-color 120ms;
+      }
+
+      button,
+      summary {
+        min-height: 40px;
+        padding: 8px 16px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        font: inherit;
+        letter-spacing: inherit;
+      }
+
+      :is(button, summary):is(:hover, :focus-visible) {
+        background: #ffffff12;
+        color: var(--text);
+      }
+
+      :focus-visible {
+        outline: 2px solid #a9aeff;
+        outline-offset: 2px;
+      }
+
+      .upload {
+        background: #858bff;
+        color: #09091a;
+        font-weight: 600;
+        padding-inline: 20px;
+      }
+
+      .upload:is(:hover, :focus-visible) {
+        background: #a9aeff;
+        color: #080809;
+      }
+
+      button svg {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .skip svg {
+        stroke-width: 2.5;
+      }
+
+      #files-toggle[aria-expanded="true"] path:first-child,
+      #files-toggle[aria-expanded="false"] path:last-child,
+      #files-toggle {
+        display: none;
+      }
+
+      .content {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+        position: relative;
+        overflow: hidden;
+      }
+
+      aside {
+        min-height: 0;
+        overflow-y: auto;
+        width: clamp(320px, 27vw, 400px);
+        background: var(--surface);
+        border-right: 1px solid var(--divider);
+      }
+
+      .library {
+        flex: 1;
+        min-height: min(100%, 80px);
+        overflow: auto;
+        overscroll-behavior: contain;
+        text-align: center;
+        padding: 16px 12px;
+      }
+
+      .library p {
+        margin: 8px 0 16px;
+      }
+
+      ul {
+        gap: 8px;
+        list-style: none;
+        padding: 0 0 20px;
+      }
+
+      li {
+        display: flex;
+        content-visibility: auto;
+        contain-intrinsic-block-size: auto 61px;
+        align-items: start;
+        padding: 4px;
+        border-radius: 12px;
+        background: #252527;
+        border: 1px solid #353538;
+      }
+
+      li:is(:hover, :focus-within) {
+        background: #2e2e31;
+      }
+
+      li[aria-current="true"] {
+        background: #292a45;
+        border-color: var(--brand);
+      }
+
+      .file-entry {
+        flex: 1;
+        min-width: 0;
+        padding: 12px 8px 12px 12px;
+        text-align: left;
+        line-height: 22px;
+        color: #d6d6dd;
+      }
+
+      .file-entry:is(:hover, :focus-visible),
+      footer :is(a, button):is(:hover, :focus-visible),
+      [aria-current="true"] .file-entry {
+        background: transparent;
+        color: var(--text);
+      }
+
+      [aria-current="true"] .file-name {
+        font-weight: 600;
+      }
+
+      .remove {
+        color: #e28f8f;
+        width: 40px;
+        font-size: 20px;
+        line-height: 22px;
+        margin-top: 4px;
+        padding: 8px;
+      }
+
+      .danger {
+        color: var(--danger);
+        background: #ff666613;
+      }
+
+      :is(.remove, .danger):is(:hover, :focus-visible) {
+        color: var(--danger);
+        background: #ff666625;
+      }
+
+      .file-title {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: start;
+        row-gap: 12px;
+      }
+
+      .file-name,
+      pre,
+      summary {
+        overflow-wrap: break-word;
+      }
+
+      .badge {
+        color: #ffabab;
+        border-radius: 12px;
+        margin-left: 8px;
+        padding-inline: 8px;
+        font-size: 12px;
+        letter-spacing: 0;
+        line-height: 20px;
+        background: #ff66661a;
+      }
+
+      .file-title::after {
+        content: "";
+        grid-column: 1/-1;
+        height: 3px;
+        border-radius: 2px;
+        background: linear-gradient(to right, #ff5555 var(--played), #606066 0);
+      }
+
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 888px);
+        justify-content: center;
+        grid-template-rows: 2fr auto 3fr;
+        flex: 1;
+        min-width: 0;
+        overflow: auto;
+        padding: 32px clamp(32px, 6vw, 96px);
+      }
+
+      .player {
+        grid-row: 2;
+        min-height: 0;
+      }
+
+      .skip-controls {
+        grid-row: 3;
+        align-self: end;
+        justify-content: space-between;
+        padding-block: 16px env(safe-area-inset-bottom);
+      }
+
+      .skip {
+        display: grid;
+        place-items: center;
+        flex: 0 0 72px;
+        height: 72px;
+        border-radius: 50%;
+        padding: 0;
+        background: var(--surface);
+        color: #babdff;
+        font-size: 13px;
+        font-weight: 650;
+        touch-action: manipulation;
+        user-select: none;
+      }
+
+      .skip > * {
+        grid-area: 1 / 1;
+        pointer-events: none;
+      }
+
+      .skip span {
+        margin-top: 5px;
+      }
+
+      .skip:active {
+        background: #37386c;
+        color: white;
+      }
+
+      video {
+        display: block;
+        width: 100%;
+        min-height: 112px;
+        max-height: 65vh;
+        margin-top: 24px;
+        background: black;
+        border-radius: 8px;
+      }
+
+      video.audio {
+        height: 56px;
+        min-height: 56px;
+        background: transparent;
+      }
+
+      .empty,
+      .player > p {
+        text-align: center;
+      }
+
+      .empty p {
+        margin: 8px 0 24px;
+      }
+
+      .empty .upload {
+        min-height: 44px;
+        padding-inline: 24px;
+      }
+
+      footer {
+        flex-shrink: 0;
+        justify-content: center;
+        padding: 4px var(--gutter) max(4px, env(safe-area-inset-bottom));
+        border-top: 1px solid var(--divider);
+        font-size: 12px;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+
+      footer nav {
+        margin-right: auto;
+        gap: inherit;
+      }
+
+      aside footer {
+        gap: 0 20px;
+        padding-inline: 12px;
+      }
+
+      aside nav {
+        justify-content: center;
+        margin: 0;
+        width: 100%;
+      }
+
+      footer a {
+        gap: 4px;
+        min-height: 40px;
+      }
+
+      footer button {
+        padding-inline: 0;
+      }
+
+      footer [aria-pressed] {
+        width: 84px;
+      }
+
+      footer [aria-pressed="true"] {
+        color: #b2b6ff;
+      }
+
+      .update {
+        min-width: 108px;
+      }
+
+      dialog {
+        background: var(--surface);
+        color: var(--text);
+        padding: 24px;
+        border: 1px solid #76767c;
+        border-radius: 12px;
+        max-width: min(400px, calc(100% - 32px));
+      }
+
+      dialog::backdrop {
+        background: #000b;
+      }
+
+      .toast:not([hidden]) {
+        position: absolute;
+        top: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        gap: 12px;
+        width: max-content;
+        max-width: calc(100% - 32px);
+        padding: 4px 4px 4px 16px;
+        border: 1px solid #515159;
+        border-radius: 12px;
+        background: #29292d;
+        box-shadow: 0 4px 18px #0005;
+      }
+
+      .toast button,
+      #files-toggle {
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        font-size: 22px;
+      }
+
+      .actions {
+        justify-content: end;
+        gap: 8px;
+        margin-top: 24px;
+      }
+
+      .error-banner,
+      .logs {
+        align-items: start;
+        gap: 8px;
+        padding: 8px var(--gutter);
+        background: var(--surface);
+        overflow: auto;
+        max-height: 36vh;
+      }
+
+      .error-banner {
+        border-left: 4px solid var(--danger);
+      }
+
+      details {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .output {
+        overflow: auto;
+        max-height: 24vh;
+        margin-block: 8px;
+      }
+
+      pre {
+        white-space: pre-wrap;
+        padding: 4px;
+        font: 12px/20px monospace;
+      }
+
+      pre.error,
+      .error-banner summary {
+        color: var(--danger);
+      }
+
+      .warn {
+        color: #ffcd80;
+      }
+
+      @media (max-width: 767px) {
+        :root {
+          --gutter: 16px;
+        }
+        header {
+          min-height: 60px;
+          padding-block: 8px;
+          flex-wrap: wrap;
+        }
+        #files-toggle {
+          display: grid;
+          place-items: center;
+          margin-left: -12px;
+        }
+        header .upload {
+          padding-inline: 16px;
+        }
+        aside {
+          position: absolute;
+          inset: 0 auto 0 0;
+          z-index: 2;
+          width: min(360px, 100% - 48px);
+        }
+        aside[inert] {
+          transform: translateX(-100%);
+          visibility: hidden;
+        }
+        .scrim {
+          position: absolute;
+          inset: 0;
+          z-index: 1;
+          background: #0009;
+        }
+        main {
+          padding: 24px var(--gutter);
+        }
+      }
+
+      @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+        aside {
+          transition:
+            transform 180ms ease-out,
+            visibility 180ms;
+        }
+      }
+
+      @media (max-width: 335px) {
+        header .upload {
+          padding-inline: 12px;
+        }
+        h1 {
+          font-size: 15px;
+        }
+      }
+
+      @media (max-height: 520px) {
+        main {
+          padding-block: 12px;
+        }
+        video {
+          margin-top: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body id="app">
+    <header>
+      <button id="files-toggle" aria-controls="files" aria-expanded="false" aria-label="Open file menu">
+        <svg width="24" height="24" aria-hidden="true">
+          <path d="M3 6H21M3 12H21M3 18H21" />
+          <path d="M5 5L19 19M19 5L5 19" />
+        </svg>
+      </button>
+      <h1>localfiles<span>.stream</span></h1>
+      <input type="file" accept="audio/*,video/*" multiple hidden />
+      <button class="upload" hidden>Add files</button>
+    </header>
+
+    <section class="error-banner" role="alert" hidden>
+      <details>
+        <summary></summary>
+        <pre></pre>
+      </details>
+      <button>Dismiss</button>
+    </section>
+
+    <div class="content">
+      <aside id="files" aria-label="Files" inert hidden>
+        <div class="library">
+          <ul hidden></ul>
+          <button class="danger" hidden>Remove all</button>
+          <div class="no-files">
+            <p>No files yet</p>
+            <button class="upload">Add files</button>
+          </div>
+        </div>
+      </aside>
+      <div class="scrim" hidden></div>
+
+      <main>
+        <div class="player">
+          <section class="empty">
+            <h2>No files yet</h2>
+            <p>Audio or video</p>
+            <button class="upload">Add files</button>
+          </section>
+          <p hidden>No file selected</p>
+          <h2 class="file-title" hidden>
+            <span class="file-name"></span>
+            <span class="badge" aria-label="New, unplayed">New</span>
+          </h2>
+          <video
+            id="media-player"
+            controls
+            controlslist="nodownload"
+            playsinline
+            preload="auto"
+            hidden
+          ></video>
+        </div>
+        <div class="skip-controls" hidden>
+          <button class="skip" data-skip="-10" aria-label="Skip back 10 seconds" title="Skip back 10 seconds">
+            <svg width="40" height="40" aria-hidden="true">
+              <path id="skip-arrow" d="M15 8h5a14 14 0 1 1-12.12 7M20 3l-6 5 6 5" />
+            </svg>
+            <span>10</span>
+          </button>
+          <button
+            class="skip"
+            data-skip="10"
+            aria-label="Skip forward 10 seconds"
+            title="Skip forward 10 seconds"
+          >
+            <svg width="40" height="40" aria-hidden="true">
+              <use href="#skip-arrow" transform="translate(40 0) scale(-1 1)" />
+            </svg>
+            <span>10</span>
+          </button>
+        </div>
+      </main>
+      <div class="toast" role="status" hidden>
+        <span></span>
+        <button aria-label="Dismiss notification">×</button>
+      </div>
+    </div>
+
+    <section class="logs" hidden>
+      <details>
+        <summary>Console (0)</summary>
+        <div class="output"></div>
+      </details>
+      <button>Clear</button>
+    </section>
+    <footer>
+      <nav>
+        <a href="https://github.com/netanel-haber/localfiles.stream" target="_blank" rel="noopener noreferrer"
+          >GitHub</a
+        >
+        <a id="build" target="_blank" rel="noopener noreferrer">Build <code></code></a>
+      </nav>
+      <button id="debug" aria-pressed="false" aria-label="Debug log">Debug log off</button>
+      <button class="update">Check for updates</button>
+    </footer>
+
+    <dialog aria-labelledby="confirm-title">
+      <h2 id="confirm-title">Remove all files from this library?</h2>
+      <form class="actions" method="dialog">
+        <button autofocus>Cancel</button>
+        <button class="danger" value="remove">Remove all</button>
+      </form>
+    </dialog>
+
+    <template id="file-row">
+      <li>
+        <button class="file-entry">
+          <span class="file-title">
+            <span class="file-name"></span>
+            <span class="badge" aria-label="New, unplayed">New</span>
+          </span>
+        </button>
+        <button class="remove">×</button>
+      </li>
+    </template>
+    <script type="module">
+      import { fileMetadata, maxFileSize, read, write } from "./shared.js";
+
+      // Start the share check and open IndexedDB while reading the library.
+      const sharedQueue = read("sharedFiles", (store) => store.getAll());
+      const $ = (selector) => document.querySelector(selector);
+      const player = $("#media-player");
+      const heading = $(".player .file-title");
+      const list = $(".library ul");
+      const sidebar = $("#files");
+      const menu = $("#files-toggle");
+      const footer = $("footer");
+      const narrow = matchMedia("(max-width: 767px)");
+      const picker = $("input[type=file]");
+      const toast = $(".toast");
+      const prompt = $("dialog");
+      const errorBanner = $(".error-banner");
+      const logs = $(".logs");
+      const output = $(".output");
+      const metadataKey = "localFilesAppMetadata";
+      const positionKey = "localFilesPlayback";
+
+      $("#build").href = `${$("nav a").href}/commit/${__COMMIT_SHA__}`;
+      $("#build code").textContent = __COMMIT_SHA__.slice(0, 7);
+      $(".update").onclick = async ({ currentTarget }) => {
+        currentTarget.disabled = true;
+        currentTarget.textContent = "Checking…";
+        try {
+          const registration = await navigator.serviceWorker?.getRegistration();
+          await registration?.update();
+          registration?.waiting?.postMessage({ type: "SKIP_WAITING" });
+        } catch (error) {
+          console.error("Error checking for updates", error);
+        } finally {
+          location.reload();
+        }
+      };
+
+      function setDebug(enabled) {
+        logs.hidden = !enabled;
+        $("#debug").setAttribute("aria-pressed", enabled);
+        $("#debug").textContent = enabled ? "Debug log on" : "Debug log off";
+      }
+      setDebug(localStorage.debugMode === "true" || location.hash === "#debug");
+      $("#debug").onclick = () => {
+        localStorage.debugMode = logs.hidden;
+        setDebug(logs.hidden);
+      };
+
+      function refreshLog() {
+        $(".logs summary").textContent = `Console (${output.childElementCount})`;
+        if ($(".logs details").open)
+          requestAnimationFrame(() => {
+            output.scrollTop = output.scrollHeight;
+          });
+      }
+      $(".logs details").ontoggle = refreshLog;
+      $(".logs button").onclick = () => {
+        output.replaceChildren();
+        refreshLog();
+      };
+
+      function log(level, ...args) {
+        if (logs.hidden) return;
+        const message = args
+          .map((arg) => {
+            if (typeof arg !== "object" || arg instanceof Error) return String(arg);
+            try {
+              return JSON.stringify(arg, null, 2);
+            } catch {
+              return String(arg);
+            }
+          })
+          .join(" ");
+        const line = document.createElement("pre");
+        line.className = level;
+        line.textContent = `${new Date().toLocaleTimeString()}  ${level.toUpperCase()}  ${message}`;
+        if (output.childElementCount === 200) output.firstElementChild.remove();
+        output.append(line);
+        refreshLog();
+      }
+      for (const level of ["log", "error", "warn", "info"]) {
+        const original = console[level];
+        console[level] = (...args) => {
+          original.apply(console, args);
+          log(level, ...args);
+        };
+      }
+      navigator.serviceWorker?.addEventListener("message", ({ data }) => {
+        if (data?.type === "SW_LOG") log(data.level, data.message);
+      });
+
+      function showError(error, context = "") {
+        console.error(error, context);
+        $(".error-banner summary").textContent = error?.message || String(error);
+        $(".error-banner pre").textContent = [context, error?.stack].filter(Boolean).join("\n");
+        errorBanner.hidden = false;
+      }
+      $(".error-banner button").onclick = () => {
+        errorBanner.hidden = true;
+      };
+      window.onerror = (message, source, line, column, error) => {
+        showError(error || message, `${source}:${line}:${column}`);
+        return true;
+      };
+      window.addEventListener("unhandledrejection", (event) => {
+        showError(event.reason ?? "Unknown error");
+        event.preventDefault();
+      });
+
+      function stored(key, fallback) {
+        try {
+          return JSON.parse(localStorage.getItem(key)) ?? fallback;
+        } catch (error) {
+          showError(error, key);
+          return fallback;
+        }
+      }
+      function save(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+          return true;
+        } catch (error) {
+          showError(error, key);
+          if (error.name === "QuotaExceededError") alert("Storage full. Could not save your library.");
+        }
+      }
+
+      let checkpoint = stored(positionKey, null);
+      const files = new Map();
+      const rows = new Map();
+      let current = null;
+
+      function remember(item) {
+        if (item.id === checkpoint?.id) Object.assign(item, checkpoint);
+        if (!Number.isFinite(item.progress)) item.progress = 0;
+        if (!Number.isFinite(item.duration)) item.duration = 0;
+        if (typeof item.interactedAt !== "string") item.interactedAt = null;
+        if (typeof item.isNew !== "boolean")
+          item.isNew = !(item.interactedAt || item.progress > 0 || item.duration > 0);
+        files.set(item.id, item);
+      }
+      for (const item of stored(metadataKey, [])) remember(item);
+
+      function saveLibrary() {
+        if (!save(metadataKey, [...files.values()])) return false;
+        localStorage.removeItem(positionKey);
+        checkpoint = null;
+        return true;
+      }
+
+      function showProgress(title, item) {
+        const percent = item.duration > 0 ? (item.progress / item.duration) * 100 : 0;
+        title.style.setProperty("--played", `${percent}%`);
+        title.querySelector(".badge").hidden = !item.isNew;
+      }
+      function showTitle(title, item) {
+        title.querySelector(".file-name").textContent = item.name || "Unnamed file";
+        showProgress(title, item);
+      }
+
+      function addRow(item) {
+        const row = $("#file-row").content.firstElementChild.cloneNode(true);
+        showTitle(row.querySelector(".file-title"), item);
+        row.setAttribute("aria-current", current === item);
+        row.querySelector(".file-entry").onclick = () => playFile(item);
+        const remove = row.querySelector(".remove");
+        remove.setAttribute("aria-label", `Remove ${item.name || "unnamed file"} from library`);
+        remove.onclick = () => deleteFiles(item);
+        rows.set(item.id, row);
+        list.append(row);
+      }
+
+      function layout() {
+        const empty = !files.size;
+        const open = menu.getAttribute("aria-expanded") === "true";
+        sidebar.hidden = !narrow.matches && empty;
+        sidebar.inert = narrow.matches && !open;
+        const parent = sidebar.hidden ? document.body : sidebar;
+        if (footer.parentElement !== parent) parent.append(footer);
+        for (const node of document.querySelectorAll("header .upload, .library ul, .library .danger"))
+          node.hidden = empty;
+        for (const node of document.querySelectorAll(".empty, .no-files")) node.hidden = !empty;
+        $(".player > p").hidden = empty || !!current;
+        for (const node of [player, heading, $(".skip-controls")]) node.hidden = !current;
+        // Mount rows only when the list is visible. Keep them and the scroll position on close.
+        if (!sidebar.inert && rows.size !== files.size) {
+          for (const item of files.values()) if (!rows.has(item.id)) addRow(item);
+        }
+      }
+
+      function setMenu(open) {
+        if (!open && !$(".scrim").hidden) menu.focus();
+        menu.setAttribute("aria-expanded", open);
+        menu.setAttribute("aria-label", open ? "Close file menu" : "Open file menu");
+        $("main").inert = open;
+        $(".scrim").hidden = !open;
+        layout();
+      }
+      menu.onclick = () => setMenu($(".scrim").hidden);
+      $(".scrim").onclick = () => setMenu(false);
+      narrow.onchange = () => setMenu(false);
+
+      // Chrome's visual viewport can be shorter than 100dvh when browser bars return.
+      function fitViewport() {
+        if (visualViewport.scale === 1) document.body.style.maxHeight = `${visualViewport.height}px`;
+      }
+      if (window.visualViewport) {
+        visualViewport.addEventListener("resize", fitViewport);
+        window.addEventListener("pageshow", fitViewport);
+        fitViewport();
+      }
+
+      let toastTimer;
+      function dismissToast() {
+        clearTimeout(toastTimer);
+        toast.hidden = true;
+      }
+      $(".toast button").onclick = dismissToast;
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape" || prompt.open) return;
+        if (!$(".scrim").hidden) setMenu(false);
+        else dismissToast();
+      });
+
+      async function addFiles(entries, shared = false) {
+        let count = 0;
+        let first;
+        let firstBlob;
+        for (const [index, entry] of entries.entries()) {
+          // Picked files and old share queues still contain a File. The worker
+          // has already stored new shares under the IDs in their metadata.
+          const item = entry.file ? fileMetadata(entry.file, index) : entry;
+          if (files.has(item.id)) continue;
+          if (item.size > maxFileSize) {
+            alert(`${item.name} exceeds the 1,000 MiB limit.`);
+            continue;
+          }
+          if (entry.file) {
+            try {
+              await write(["mediaFiles"], (store) => store.add({ id: item.id, blob: entry.file }));
+            } catch (error) {
+              console.error(error);
+              alert(`Storage error. Could not save ${item.name}.`);
+              continue;
+            }
+          }
+          remember(item);
+          if (!first) {
+            first = item;
+            firstBlob = entry.file;
+          }
+          count++;
+        }
+        if (count && !saveLibrary()) {
+          layout();
+          return false;
+        }
+        // Acknowledge just this batch, after its metadata is durable.
+        if (shared)
+          await write(["sharedFiles"], (store) => {
+            for (const entry of entries) store.delete(entry.id);
+          });
+        if (!count) return false;
+        playFile(first, firstBlob);
+        clearTimeout(toastTimer);
+        $(".toast span").textContent =
+          `${count} ${shared ? "shared " : ""}file${count === 1 ? "" : "s"} added`;
+        toast.hidden = false;
+        toastTimer = setTimeout(dismissToast, 5000);
+        return true;
+      }
+
+      for (const button of document.querySelectorAll(".upload")) button.onclick = () => picker.click();
+      picker.onchange = () => {
+        const entries = Array.from(picker.files, (file) => ({ file }));
+        picker.value = "";
+        addFiles(entries);
+      };
+
+      let lastSave = 0;
+      function syncPlayback({ type } = {}) {
+        if (!current || !player.src) return;
+        if (Number.isFinite(player.duration)) current.duration = player.duration;
+        if (player.readyState && type !== "durationchange") current.progress = player.currentTime;
+        if (type === "play") {
+          current.isNew = false;
+          current.interactedAt ??= new Date().toISOString();
+        }
+        showProgress(heading, current);
+        const row = rows.get(current.id);
+        if (row) showProgress(row.querySelector(".file-title"), current);
+        if (type === "durationchange" || (type === "timeupdate" && performance.now() - lastSave < 5000))
+          return;
+        const { id, progress, duration, interactedAt, isNew } = current;
+        checkpoint = { id, progress, duration, interactedAt, isNew };
+        lastSave = performance.now();
+        save(positionKey, checkpoint);
+      }
+      for (const event of ["durationchange", "timeupdate", "pause", "seeked", "ended", "play"]) {
+        player.addEventListener(event, syncPlayback);
+      }
+      window.addEventListener("pagehide", syncPlayback);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) syncPlayback();
+        else if (window.visualViewport) fitViewport();
+      });
+      player.onplaying = () => {
+        if (current) localStorage.lastPlayedFileId = current.id;
+      };
+      player.onerror = () => {
+        alert(`Error playing media: ${player.error?.message || "Unknown error"}`);
+        selectFile(null);
+      };
+      for (const button of document.querySelectorAll(".skip")) {
+        const seconds = Number(button.dataset.skip);
+        let lastSkip = -Infinity;
+        button.onclick = ({ timeStamp }) => {
+          if (!Number.isFinite(player.duration) || timeStamp - lastSkip < 200) return;
+          lastSkip = timeStamp;
+          player.currentTime = Math.max(0, Math.min(player.duration, player.currentTime + seconds));
+        };
+      }
+
+      function selectFile(item) {
+        if (current === item) return;
+        if (player.src) {
+          syncPlayback();
+          player.pause();
+          if (player.src.startsWith("blob:")) URL.revokeObjectURL(player.src);
+          player.removeAttribute("src");
+          player.load();
+        }
+        if (item && checkpoint && checkpoint.id !== item.id) saveLibrary();
+        rows.get(current?.id)?.setAttribute("aria-current", "false");
+        current = item;
+        if (item) {
+          rows.get(item.id)?.setAttribute("aria-current", "true");
+          showTitle(heading, item);
+          player.classList.toggle("audio", !!item.type?.startsWith("audio/"));
+        }
+        layout();
+      }
+
+      async function readBlob(item) {
+        const record = await read("mediaFiles", (store) => store.get(item.id));
+        return record?.blob ?? null;
+      }
+      async function playFile(item, blob) {
+        if (!$(".scrim").hidden) setMenu(false);
+        selectFile(item);
+        if (!player.src) {
+          console.log("Opening file", item.name);
+          if (blob === undefined) blob = await readBlob(item);
+          if (current !== item || player.src) return;
+          if (!blob && !item.data) return forgetFile(item);
+          if (blob?.type.startsWith("audio/")) player.classList.add("audio");
+          player.src = blob ? URL.createObjectURL(blob) : item.data;
+          player.currentTime = item.progress;
+        }
+        player.play().catch((error) => {
+          if (error.name !== "AbortError") console.warn("Playback", error);
+        });
+      }
+
+      async function deleteFiles(item) {
+        try {
+          await write(["mediaFiles"], (store) => (item ? store.delete(item.id) : store.clear()));
+          forgetFile(item);
+        } catch (error) {
+          console.error(error);
+          alert("Could not remove files from the library.");
+        }
+      }
+      function forgetFile(item) {
+        if (!item || item === current) selectFile(null);
+        if (!item || item.id === localStorage.lastPlayedFileId) localStorage.removeItem("lastPlayedFileId");
+        if (item) {
+          files.delete(item.id);
+          rows.get(item.id)?.remove();
+          rows.delete(item.id);
+        } else {
+          files.clear();
+          rows.clear();
+          list.replaceChildren();
+        }
+        saveLibrary();
+        if (!files.size) setMenu(false);
+        else layout();
+      }
+      $(".library .danger").onclick = () => prompt.showModal();
+      prompt.querySelector("form").onsubmit = (event) => {
+        if (event.submitter?.value === "remove") deleteFiles();
+      };
+
+      async function start() {
+        const params = new URLSearchParams(location.search);
+        const shared = params.get("shared") === "true";
+        const failed = params.get("error") === "share_failed";
+        if (shared || failed) history.replaceState({}, "", location.pathname);
+        if (failed && !shared) {
+          const error = new Error(params.get("error_msg") || "Failed to share files");
+          error.name = params.get("error_name") || "ShareError";
+          showError(error, "Android share operation");
+        }
+
+        const last = files.get(localStorage.lastPlayedFileId);
+        const initial = shared ? null : (last ?? null);
+        if (initial) selectFile(initial);
+        else layout();
+        const [queued, blob] = await Promise.all([
+          sharedQueue.catch(showError),
+          initial && readBlob(initial).catch(showError),
+        ]);
+        if (queued?.length && (await addFiles(queued, true))) return;
+        if (last && current === initial && files.has(last.id)) playFile(last, initial ? blob : undefined);
+      }
+      start().catch(showError);
+    </script>
+    <!-- Cloudflare Web Analytics -->
+    <script
+      defer
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon='{"token": "ae0e970ad45d41eaa6bdf79fe100283f"}'
+    ></script>
+    <!-- End Cloudflare Web Analytics -->
+  </body>
 </html>

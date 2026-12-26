@@ -15,7 +15,6 @@ A minimalistic, offline-first PWA for playing local audio and video files that r
 ## Tech
 - [Vite](https://v5.vite.dev/) - Frontend build tool
 - [Vite PWA](https://vite-pwa-org.netlify.app/) - PWA plugin for Vite
-- [VanJS](https://vanjs.org/) - Ultra-lightweight reactive UI framework
 - [Inter 4.1](https://github.com/rsms/inter/releases/tag/v4.1) - Self-hosted variable font, distributed under the [SIL Open Font License 1.1](public/fonts/Inter-LICENSE.txt)
 
 <details>
@@ -23,10 +22,8 @@ A minimalistic, offline-first PWA for playing local audio and video files that r
 
 ## Project Shape
 
-- This is a small Vite + VanJS app.
-- Most app logic lives in `main.js`.
-- Most UI styling lives in `style.css`.
-- `index.html` loads the app from `/main.js`; there is no `src/` nesting anymore.
+- `index.html` contains the static UI, a file row template, CSS and the browser module. Vite keeps the bundled module inline in production.
+- The page and `public/sw.js` use `shared.js` for IndexedDB and file metadata. The share target saves blobs directly to the library and queues metadata for the page.
 - File metadata is stored in Local Storage and file blobs in IndexedDB. Preserve compatibility when adding fields by normalizing missing values.
 
 ## Current UX Expectations
@@ -53,7 +50,7 @@ A minimalistic, offline-first PWA for playing local audio and video files that r
 - If the user says to stay single-file, do not treat file-splitting as cleanup.
 - Prefer concrete helpers that collapse real repetition:
   - `title + badge + progress` rendering repeated in sidebar and player.
-  - Player event handlers that all start by reading `data-current-file-id`.
+  - Player event handlers that update the active file.
   - Repeated DB/store access paths and stored-file reconstruction.
   - Repeated launch/share/restore control flow.
 - Reject refactors that only hide code structure or move lines around.

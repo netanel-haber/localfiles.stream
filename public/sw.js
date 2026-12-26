@@ -1,7 +1,7 @@
 import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching';
 import { registerRoute } from 'workbox-routing';
 import { CacheFirst } from 'workbox-strategies';
-import { write } from '../shared.js';
+import { fileMetadata, maxFileSize, write } from '../shared.js';
 
 async function log(level, message) {
     console[level](message);
@@ -15,6 +15,9 @@ function reportError(error) {
 
 self.addEventListener('error', event => reportError(event.error));
 self.addEventListener('unhandledrejection', event => reportError(event.reason));
+self.addEventListener('message', event => {
+    if (event.data?.type === 'SKIP_WAITING') event.waitUntil(self.skipWaiting());
+});
 
 // Use the versioned index.html for share redirects as well as normal launches.
 precacheAndRoute(self.__WB_MANIFEST, {
@@ -33,9 +36,13 @@ async function handleShareTarget({ request, event }) {
     try {
         const files = (await request.formData()).getAll('media');
         if (!files.length) return Response.redirect('/', 303);
-        await write('sharedFiles', store => {
-            store.clear();
-            files.forEach((file, id) => store.put({ id, file }));
+        // Atomically save each blob once and queue only its metadata for the page.
+        await write(['mediaFiles', 'sharedFiles'], (media, queue) => {
+            files.forEach((file, index) => {
+                const meta = fileMetadata(file, index);
+                if (file.size <= maxFileSize) media.add({ id: meta.id, blob: file });
+                queue.add(meta);
+            });
         });
         event.waitUntil(log('log', `Queued ${files.length} shared files`).catch(console.error));
         return Response.redirect('/?shared=true', 303);
