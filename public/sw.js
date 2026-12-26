@@ -1,46 +1,27 @@
 import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching';
 import { registerRoute } from 'workbox-routing';
 import { CacheFirst } from 'workbox-strategies';
-import { formatLogMessage, openDatabase, objectStore, requestResult } from '../shared.js';
+import { write } from '../shared.js';
 
-async function logToClients(level, ...args) {
-    console[level](...args);
-    try {
-        const clients = await self.clients.matchAll({ type: 'window' });
-        const message = formatLogMessage(args);
-        for (const client of clients) {
-            client.postMessage({ type: 'SW_LOG', level, message });
-        }
-    } catch (error) {
-        console.error('Failed to send log to clients:', error);
-    }
+async function log(level, message) {
+    console[level](message);
+    const clients = await self.clients.matchAll({ type: 'window' });
+    for (const client of clients) client.postMessage({ type: 'SW_LOG', level, message });
 }
 
-// Global error handler for service worker
-self.addEventListener('error', (event) => {
-    logToClients('error', 'Service Worker Error:', event.error);
-});
+function reportError(error) {
+    return log('error', error?.stack || String(error)).catch(console.error);
+}
 
-// Global unhandled rejection handler for service worker
-self.addEventListener('unhandledrejection', (event) => {
-    logToClients('error', 'Service Worker Unhandled Rejection:', event.reason);
-});
+self.addEventListener('error', event => reportError(event.error));
+self.addEventListener('unhandledrejection', event => reportError(event.reason));
 
-// Share redirects need the same versioned index.html as a normal launch.
-// Otherwise CacheFirst can keep serving an old page after its assets are gone.
+// Use the versioned index.html for share redirects as well as normal launches.
 precacheAndRoute(self.__WB_MANIFEST, {
-    ignoreURLParametersMatching: [
-        /^utm_/,
-        /^fbclid$/, // Workbox defaults
-        /^shared$/,
-        /^error$/,
-        /^error_msg$/,
-        /^error_name$/,
-    ],
+    ignoreURLParametersMatching: [/^utm_/, /^(fbclid|shared|error|error_msg|error_name)$/],
 });
 cleanupOutdatedCaches();
 
-// Cache strategy for the app
 registerRoute(
     ({ sameOrigin, url }) => sameOrigin && !url.pathname.startsWith('/share-target'),
     new CacheFirst({ cacheName: 'localfiles-cache' }),
@@ -48,51 +29,23 @@ registerRoute(
 
 registerRoute(({ url }) => url.pathname === '/share-target', handleShareTarget, 'POST');
 
-async function handleShareTarget({ request }) {
+async function handleShareTarget({ request, event }) {
     try {
-        await logToClients('log', '[SW] Handling share target request');
-        const formData = await request.formData();
-        const mediaFiles = formData.getAll('media');
-
-        await logToClients('log', '[SW] Received shared files:', mediaFiles.length);
-
-        if (!mediaFiles.length) {
-            await logToClients('log', '[SW] No files to share, redirecting to home');
-            return Response.redirect('/', 303);
-        }
-
-        await logToClients('log', '[SW] Storing shared files in IndexedDB');
-        await storeSharedFiles(mediaFiles);
-        await logToClients('log', '[SW] Successfully stored shared files');
+        const files = (await request.formData()).getAll('media');
+        if (!files.length) return Response.redirect('/', 303);
+        await write('sharedFiles', store => {
+            store.clear();
+            files.forEach((file, id) => store.put({ id, file }));
+        });
+        event.waitUntil(log('log', `Queued ${files.length} shared files`).catch(console.error));
         return Response.redirect('/?shared=true', 303);
     } catch (error) {
-        await logToClients('error', '[SW] Error handling shared files:', error);
-        await logToClients('error', '[SW] Error stack:', error.stack);
-        await logToClients('error', '[SW] Error name:', error.name);
-        await logToClients('error', '[SW] Error message:', error.message);
-
-        // Encode error details in URL for debugging
-        const errorMsg = encodeURIComponent(error.message || 'Unknown error');
-        const errorName = encodeURIComponent(error.name || 'Error');
-        return Response.redirect(`/?error=share_failed&error_msg=${errorMsg}&error_name=${errorName}`, 303);
-    }
-}
-
-async function storeSharedFiles(files) {
-    const db = await openDatabase();
-    const store = objectStore(db, 'sharedFiles', 'readwrite');
-    await requestResult(store.clear());
-
-    for (const [i, file] of files.entries()) {
-        await requestResult(
-            store.put({
-                id: `shared-${Date.now()}-${i}`,
-                name: file.name,
-                type: file.type,
-                size: file.size,
-                file,
-                dateShared: new Date().toISOString(),
-            }),
-        );
+        event.waitUntil(reportError(error));
+        const params = new URLSearchParams({
+            error: 'share_failed',
+            error_msg: error.message || 'Unknown error',
+            error_name: error.name || 'Error',
+        });
+        return Response.redirect('/?' + params, 303);
     }
 }

@@ -18,7 +18,6 @@
     450 15px/1.5 Inter,
     system-ui,
     sans-serif;
-  font-optical-sizing: auto;
   letter-spacing: -0.015em;
   color: var(--text);
   background: #121212;
@@ -37,9 +36,15 @@ pre {
   margin: 0;
 }
 
-#app {
+#app,
+aside,
+.player,
+ul {
   display: flex;
   flex-direction: column;
+}
+
+#app {
   height: 100vh;
   height: 100dvh;
 }
@@ -47,6 +52,9 @@ pre {
 header,
 footer,
 footer nav,
+footer a,
+.toast:not([hidden]),
+.skip-controls,
 .actions,
 .logs,
 .error-banner {
@@ -75,7 +83,9 @@ h1 {
   letter-spacing: -0.04em;
 }
 
-h1 span {
+h1 span,
+p,
+footer {
   color: var(--muted);
 }
 
@@ -142,8 +152,6 @@ summary {
 
 aside {
   width: clamp(320px, 27vw, 400px);
-  display: flex;
-  flex-direction: column;
   background: var(--surface);
   border-right: 1px solid var(--divider);
 }
@@ -158,25 +166,23 @@ aside {
 
 .library p {
   margin: 8px 0 16px;
-  color: var(--muted);
 }
 
 ul {
+  gap: 8px;
   list-style: none;
   padding: 0 0 20px;
 }
 
 li {
   display: flex;
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 61px;
   align-items: start;
   padding: 4px;
   border-radius: 12px;
   background: #252527;
   border: 1px solid #353538;
-}
-
-li + li {
-  margin-top: 8px;
 }
 
 li:is(:hover, :focus-within) {
@@ -198,6 +204,7 @@ li[aria-current="true"] {
 }
 
 .file-entry:is(:hover, :focus-visible),
+footer :is(a, button):is(:hover, :focus-visible),
 [aria-current="true"] .file-entry {
   background: transparent;
   color: var(--text);
@@ -250,22 +257,18 @@ summary {
   background: #ff66661a;
 }
 
-.track {
+.file-title::after {
+  content: "";
   grid-column: 1/-1;
   height: 3px;
   border-radius: 2px;
-  background: #606066;
-  overflow: hidden;
-}
-
-.track span {
-  display: block;
-  height: 100%;
-  background: #ff5555;
+  background: linear-gradient(to right, #ff5555 var(--played), #606066 0);
 }
 
 main {
   display: grid;
+  grid-template-columns: minmax(0, 888px);
+  justify-content: center;
   grid-template-rows: 2fr auto 3fr;
   flex: 1;
   min-width: 0;
@@ -275,13 +278,43 @@ main {
 
 .player {
   grid-row: 2;
-  display: flex;
-  flex-direction: column;
   min-height: 0;
-  min-width: 0;
-  width: 100%;
-  max-width: 888px;
-  margin-inline: auto;
+}
+
+.skip-controls {
+  grid-row: 3;
+  align-self: end;
+  justify-content: space-between;
+  padding-block: 16px env(safe-area-inset-bottom);
+}
+
+.skip {
+  display: grid;
+  place-items: center;
+  flex: 0 0 72px;
+  height: 72px;
+  border-radius: 50%;
+  padding: 0;
+  background: var(--surface);
+  color: #babdff;
+  font-size: 13px;
+  font-weight: 650;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.skip > * {
+  grid-area: 1 / 1;
+  pointer-events: none;
+}
+
+.skip span {
+  margin-top: 5px;
+}
+
+.skip:active {
+  background: #37386c;
+  color: white;
 }
 
 video {
@@ -305,11 +338,6 @@ video.audio {
   text-align: center;
 }
 
-.empty p,
-.player > p {
-  color: var(--muted);
-}
-
 .empty p {
   margin: 8px 0 24px;
 }
@@ -323,7 +351,6 @@ footer {
   justify-content: center;
   padding: 4px var(--gutter) max(4px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--divider);
-  color: var(--muted);
   font-size: 12px;
   gap: 20px;
   flex-wrap: wrap;
@@ -346,19 +373,12 @@ aside nav {
 }
 
 footer a {
-  display: flex;
-  align-items: center;
   gap: 4px;
   min-height: 40px;
 }
 
 footer button {
   padding-inline: 0;
-}
-
-footer :is(a, button):is(:hover, :focus-visible) {
-  background: transparent;
-  color: var(--text);
 }
 
 footer [aria-pressed] {
@@ -384,6 +404,29 @@ dialog {
 
 dialog::backdrop {
   background: #000b;
+}
+
+.toast:not([hidden]) {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 4px 4px 4px 16px;
+  border: 1px solid #515159;
+  border-radius: 12px;
+  background: #29292d;
+  box-shadow: 0 4px 18px #0005;
+}
+
+.toast button,
+#files-toggle {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 22px;
 }
 
 .actions {
@@ -444,9 +487,6 @@ pre.error,
   #files-toggle {
     display: grid;
     place-items: center;
-    padding: 0;
-    width: 44px;
-    height: 44px;
     margin-left: -12px;
   }
   header .upload {

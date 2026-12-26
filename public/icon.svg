@@ -1,6 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#121212" rx="100" ry="100"/>
-  <path d="M128 192 L384 192 L384 320 L128 320 Z" fill="none" stroke="#646cff" stroke-width="24"/>
-  <circle cx="256" cy="256" r="64" fill="#646cff"/>
-  <path d="M144 144 L368 144 L368 368 L144 368 Z" fill="none" stroke="#646cff" stroke-width="16" stroke-dasharray="16"/>
-</svg> 
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128">
+  <title>localfiles.stream</title>
+  <defs>
+    <linearGradient id="tile" x2="0" y2="1">
+      <stop stop-color="#272847"/>
+      <stop offset="1" stop-color="#0e0e1c"/>
+    </linearGradient>
+    <linearGradient id="tab" x2=".8" y2=".5">
+      <stop stop-color="#c4caff"/>
+      <stop offset="1" stop-color="#777dff"/>
+    </linearGradient>
+    <linearGradient id="folder" x1=".1" y1="0" x2=".85" y2="1">
+      <stop stop-color="#8c9fff"/>
+      <stop offset=".5" stop-color="#6765ff"/>
+      <stop offset="1" stop-color="#5231dd"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="29" fill="url(#tile)"/>
+  <path fill="url(#tab)" d="M19 40a13 13 0 0 1 13-13h15c10 0 12 11 22 11h27a13 13 0 0 1 13 13v32H19Z"/>
+  <path fill="#f0f2ff" d="M28 55a9 9 0 0 1 9-9h54a9 9 0 0 1 9 9v21H28Z"/>
+  <path fill="url(#folder)" d="M19 67a13 13 0 0 1 13-13h25c18 0 24-11 39-11a13 13 0 0 1 13 13v32a14 14 0 0 1-14 14H33a14 14 0 0 1-14-14Z"/>
+  <path fill="white" d="M55 64a4 4 0 0 1 6-3.46l20 11.54a4 4 0 0 1 0 6.93L61 90.55A4 4 0 0 1 55 87Z"/>
+</svg>
