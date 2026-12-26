@@ -1,42 +1,52 @@
-// Either the page or a share-target POST can open the database first.
-export function openDatabase() {
+// The page and share target can each be the first to open the database.
+let connection;
+function openDatabase() {
+  if (connection) return connection;
   const request = indexedDB.open("localfilesDB", 2);
   request.onupgradeneeded = () => {
-    console.log("Database upgrade needed, creating object stores");
     const db = request.result;
     for (const name of ["mediaFiles", "sharedFiles"]) {
-      if (!db.objectStoreNames.contains(name)) {
-        db.createObjectStore(name, { keyPath: "id" });
-        console.log(`${name} object store created successfully`);
-      }
+      if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath: "id" });
     }
   };
-  return requestResult(request);
+  connection = result(request)
+    .then((db) => {
+      db.onclose = () => {
+        connection = null;
+      };
+      return db;
+    })
+    .catch((error) => {
+      connection = null;
+      throw error;
+    });
+  return connection;
 }
 
-export function objectStore(db, name, mode = "readonly") {
-  return db.transaction(name, mode).objectStore(name);
-}
-
-export function requestResult(request) {
+function result(request) {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
 }
 
-// The worker sends a single string to the page, which keeps its own logs indented.
-export function formatLogMessage(args, indent) {
-  return args
-    .map((arg) => {
-      if (typeof arg === "object") {
-        try {
-          return JSON.stringify(arg, null, indent);
-        } catch {
-          // Circular objects can still be logged as text.
-        }
-      }
-      return String(arg);
-    })
-    .join(" ");
+export async function read(name, query) {
+  const db = await openDatabase();
+  return result(query(db.transaction(name).objectStore(name)));
+}
+
+// A successful put can still roll back. Publish metadata only after commit.
+export async function write(name, change) {
+  const db = await openDatabase();
+  const tx = db.transaction(name, "readwrite");
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error);
+    try {
+      change(tx.objectStore(name));
+    } catch (error) {
+      tx.abort();
+      reject(error);
+    }
+  });
 }
