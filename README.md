@@ -1,8 +1,6 @@
 <p align="center">
 <img height="200px" src="./public/download_app.jpg"/></p>
 
-Embarrassingly or not, this was a successful vibe-ish coding experiment with cursor.
-
 # localfiles.stream
 
 A minimalistic, offline-first PWA for playing local audio and video files that remembers where you stopped.
