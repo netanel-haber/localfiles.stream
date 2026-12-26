@@ -58,6 +58,13 @@ export default defineConfig({
                 theme_color: '#121212',
                 background_color: '#121212',
                 display: 'standalone',
+                shortcuts: [
+                    {
+                        name: 'Play latest',
+                        url: '/#play-latest',
+                        icons: [{ src: 'icon-maskable.png', sizes: '512x512', type: 'image/png' }],
+                    },
+                ],
                 icons: [
                     {
                         src: 'icon.svg',

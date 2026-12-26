@@ -9,6 +9,7 @@ A minimalistic, offline-first PWA for playing local audio and video files that r
 
 - Offline-first: Works without internet connection
 - PWA: Installable on your device
+- On Android, long-press the installed app and drag **Play latest** to the home screen. It resumes the last file you played, or opens the newest addition if you haven't played one yet.
 
 ## Tech
 - [Vite](https://v5.vite.dev/) - Frontend build tool
@@ -29,6 +30,7 @@ A minimalistic, offline-first PWA for playing local audio and video files that r
 - Do not show a redundant `Your Files` heading in the sidebar.
 - Sidebar file titles should wrap to show the full name. Prefer normal whitespace wrapping and use `overflow-wrap: break-word` only as fallback.
 - The currently playing file should be visibly highlighted in the sidebar.
+- On phones the app bar and playback controls sit at the bottom. The library opens with the current file closest to the bar and recent additions above it.
 - Show the current file title in the main player area as well.
 - Keep red progress underlines in the sidebar only. The player already has a seek bar.
 - Files can show a `New` badge.

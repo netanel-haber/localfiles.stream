@@ -522,14 +522,28 @@
         color: #ffcd80;
       }
 
-      @media (max-width: 767px) {
+      @media (max-width: 767px), (pointer: coarse) and (max-height: 520px) {
         :root {
           --gutter: 16px;
         }
+        #app {
+          flex-direction: column-reverse;
+        }
         header {
-          min-height: 60px;
-          padding-block: 8px;
+          flex: none;
+          min-height: 0;
+          padding-block: 8px max(8px, env(safe-area-inset-bottom));
+          border-top: 1px solid var(--divider);
+          border-bottom: 0;
           flex-wrap: wrap;
+        }
+        button,
+        summary,
+        footer a {
+          min-height: 44px;
+        }
+        .remove {
+          width: 44px;
         }
         #files-toggle {
           display: grid;
@@ -544,6 +558,28 @@
           inset: 0 auto 0 0;
           z-index: 2;
           width: min(360px, 100% - 48px);
+          flex-direction: column-reverse;
+          overscroll-behavior: contain;
+          padding: 12px;
+          gap: 16px;
+        }
+        .library {
+          display: contents;
+        }
+        ul {
+          padding: 0;
+          flex: none;
+        }
+        li[aria-current="true"] {
+          order: 1;
+        }
+        .library .danger {
+          align-self: center;
+        }
+        aside footer {
+          border-top: 0;
+          border-bottom: 1px solid var(--divider);
+          padding: 4px 0;
         }
         aside[inert] {
           transform: translateX(-100%);
@@ -556,15 +592,41 @@
           background: #0009;
         }
         main {
-          padding: 24px var(--gutter);
+          grid-template-rows: minmax(0, 1fr) auto;
+          padding: 16px var(--gutter);
         }
-      }
-
-      @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
-        aside {
-          transition:
-            transform 180ms ease-out,
-            visibility 180ms;
+        .player,
+        .skip-controls {
+          grid-row: auto;
+        }
+        .player {
+          overflow: auto;
+        }
+        .player .file-title {
+          margin-bottom: auto;
+          min-height: 1lh;
+          overflow: auto;
+        }
+        .empty,
+        .player > p {
+          margin-block: auto 10dvh;
+        }
+        .skip-controls {
+          padding-bottom: 0;
+        }
+        .toast:not([hidden]) {
+          top: auto;
+          bottom: min(180px, 100% - 72px);
+        }
+        dialog {
+          margin: auto auto max(16px, env(safe-area-inset-bottom));
+        }
+        @media (prefers-reduced-motion: no-preference) {
+          aside {
+            transition:
+              transform 180ms ease-out,
+              visibility 180ms;
+          }
         }
       }
 
@@ -579,10 +641,13 @@
 
       @media (max-height: 520px) {
         main {
-          padding-block: 12px;
+          padding-block: 8px;
+        }
+        .skip-controls {
+          padding-top: 8px;
         }
         video {
-          margin-top: 12px;
+          margin-top: 8px;
         }
       }
     </style>
@@ -715,7 +780,7 @@
       const sidebar = $("#files");
       const menu = $("#files-toggle");
       const footer = $("footer");
-      const narrow = matchMedia("(max-width: 767px)");
+      const narrow = matchMedia("(max-width: 767px), (pointer: coarse) and (max-height: 520px)");
       const picker = $("input[type=file]");
       const toast = $(".toast");
       const prompt = $("dialog");
@@ -888,7 +953,7 @@
         for (const node of document.querySelectorAll(".empty, .no-files")) node.hidden = !empty;
         $(".player > p").hidden = empty || !!current;
         for (const node of [player, heading, $(".skip-controls")]) node.hidden = !current;
-        // Mount rows only when the list is visible. Keep them and the scroll position on close.
+        // Mount rows only when the list is visible.
         if (!sidebar.inert && rows.size !== files.size) {
           for (const item of files.values()) if (!rows.has(item.id)) addRow(item);
         }
@@ -901,6 +966,7 @@
         $("main").inert = open;
         $(".scrim").hidden = !open;
         layout();
+        if (open) sidebar.scrollTop = 0;
       }
       menu.onclick = () => setMenu($(".scrim").hidden);
       $(".scrim").onclick = () => setMenu(false);
@@ -1099,6 +1165,17 @@
         if (event.submitter?.value === "remove") deleteFiles();
       };
 
+      // The fragment works offline and can reach an already open player.
+      function takeShortcut() {
+        if (location.hash !== "#play-latest") return;
+        history.replaceState(history.state, "", location.pathname + location.search);
+        return files.get(localStorage.lastPlayedFileId) ?? [...files.values()].at(-1);
+      }
+      window.addEventListener("hashchange", () => {
+        const item = takeShortcut();
+        if (item) playFile(item);
+      });
+
       async function start() {
         const params = new URLSearchParams(location.search);
         const shared = params.get("shared") === "true";
@@ -1110,7 +1187,7 @@
           showError(error, "Android share operation");
         }
 
-        const last = files.get(localStorage.lastPlayedFileId);
+        const last = takeShortcut() ?? files.get(localStorage.lastPlayedFileId);
         const initial = shared ? null : (last ?? null);
         if (initial) selectFile(initial);
         else layout();
