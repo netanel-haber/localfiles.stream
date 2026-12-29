@@ -175,6 +175,7 @@
 
       #files-toggle[aria-expanded="true"] path:first-child,
       #files-toggle[aria-expanded="false"] path:last-child,
+      header .upload svg,
       #files-toggle {
         display: none;
       }
@@ -339,7 +340,7 @@
         color: #babdff;
         font-size: 13px;
         font-weight: 650;
-        touch-action: manipulation;
+        touch-action: none;
         user-select: none;
       }
 
@@ -468,8 +469,7 @@
         box-shadow: 0 4px 18px #0005;
       }
 
-      .toast button,
-      #files-toggle {
+      .toast button {
         width: 44px;
         height: 44px;
         padding: 0;
@@ -532,26 +532,53 @@
         header {
           flex: none;
           min-height: 0;
-          padding-block: 8px max(8px, env(safe-area-inset-bottom));
+          padding-block: 12px calc(clamp(12px, 3dvh, 28px) + env(safe-area-inset-bottom));
           border-top: 1px solid var(--divider);
           border-bottom: 0;
-          flex-wrap: wrap;
+        }
+        header,
+        .skip-controls {
+          justify-content: center;
+          gap: 12px;
+        }
+        header button,
+        .skip {
+          flex: 1 1 0;
+          max-width: 132px;
+          border-radius: 32px;
         }
         button,
         summary,
         footer a {
-          min-height: 44px;
+          min-height: 48px;
         }
-        .remove {
-          width: 44px;
+        .remove,
+        .toast button {
+          width: 48px;
+        }
+        h1,
+        .empty .upload {
+          display: none;
+        }
+        header .upload svg {
+          display: block;
+        }
+        #files-toggle,
+        header .upload {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          padding: 8px;
+          font-weight: 600;
+          touch-action: manipulation;
         }
         #files-toggle {
-          display: grid;
-          place-items: center;
-          margin-left: -12px;
+          background: #313138;
         }
-        header .upload {
-          padding-inline: 16px;
+        #files-toggle:is(:active, [aria-expanded="true"]) {
+          background: #37386c;
+          color: #dedfff;
         }
         aside {
           position: absolute;
@@ -602,17 +629,39 @@
         .player {
           overflow: auto;
         }
+        .player .file-title,
+        .empty,
+        .player > p {
+          margin-block: auto;
+        }
         .player .file-title {
-          margin-bottom: auto;
           min-height: 1lh;
           overflow: auto;
         }
-        .empty,
-        .player > p {
-          margin-block: auto 10dvh;
+        .empty p {
+          margin-bottom: 0;
+        }
+        video.audio {
+          max-width: 384px;
+          align-self: center;
+        }
+        video.audio::-webkit-media-controls-current-time-display,
+        video.audio::-webkit-media-controls-time-remaining-display {
+          order: -1;
+        }
+        video.audio::-webkit-media-controls-play-button {
+          min-width: 48px;
+          height: 48px;
+          background-size: 32px;
+        }
+        video.audio::-webkit-media-controls-timeline {
+          padding-inline: 8px;
         }
         .skip-controls {
-          padding-bottom: 0;
+          padding-block: 12px 0;
+        }
+        .skip {
+          height: 64px;
         }
         .toast:not([hidden]) {
           top: auto;
@@ -631,11 +680,8 @@
       }
 
       @media (max-width: 335px) {
-        header .upload {
-          padding-inline: 12px;
-        }
-        h1 {
-          font-size: 15px;
+        :root {
+          --gutter: 8px;
         }
       }
 
@@ -651,21 +697,27 @@
         }
       }
     </style>
-    <script type="module">let y;function z(){if(y)return y;const e=indexedDB.open("localfilesDB",2);return e.onupgradeneeded=()=>{const t=e.result;for(const n of["mediaFiles","sharedFiles"])t.objectStoreNames.contains(n)||t.createObjectStore(n,{keyPath:"id"})},y=R(e).then(t=>(t.onclose=()=>{y=null},t)).catch(t=>{throw y=null,t}),y}function R(e){return new Promise((t,n)=>{e.onsuccess=()=>t(e.result),e.onerror=()=>n(e.error)})}async function B(e,t){const n=await z();return R(t(n.transaction(e).objectStore(e)))}async function C(e,t){const r=(await z()).transaction(e,"readwrite");return new Promise((s,c)=>{r.oncomplete=()=>s(),r.onabort=()=>c(r.error);try{t(...e.map(l=>r.objectStore(l)))}catch(l){r.abort(),c(l)}})}const ie=1e3*1024*1024;function ae(e,t){const n=`file-${Date.now()}-${String(t).padStart(6,"0")}-${crypto.randomUUID()}`,r=e.name||`shared-${n}.${e.type.split("/")[1]||"bin"}`;return{id:n,name:r,type:e.type,size:e.size,dateAdded:new Date().toISOString()}}const se=B("sharedFiles",e=>e.getAll()),o=e=>document.querySelector(e),i=o("#media-player"),I=o(".player .file-title"),W=o(".library ul"),m=o("#files"),w=o("#files-toggle"),U=o("footer"),L=matchMedia("(max-width: 767px), (pointer: coarse) and (max-height: 520px)"),v=o("input[type=file]"),V=o(".toast"),P=o("dialog"),_=o(".error-banner"),A=o(".logs"),g=o(".output"),J="localFilesAppMetadata",M="localFilesPlayback";o("#build").href=`${o("nav a").href}/commit/36738c7cb165e4b2640cff1066ef4126f0bd86fc`;o("#build code").textContent="36738c7cb165e4b2640cff1066ef4126f0bd86fc".slice(0,7);o(".update").onclick=async({currentTarget:e})=>{var t,n;e.disabled=!0,e.textContent="Checking…";try{const r=await((t=navigator.serviceWorker)==null?void 0:t.getRegistration());await(r==null?void 0:r.update()),(n=r==null?void 0:r.waiting)==null||n.postMessage({type:"SKIP_WAITING"})}catch(r){console.error("Error checking for updates",r)}finally{location.reload()}};function K(e){A.hidden=!e,o("#debug").setAttribute("aria-pressed",e),o("#debug").textContent=e?"Debug log on":"Debug log off"}K(localStorage.debugMode==="true"||location.hash==="#debug");o("#debug").onclick=()=>{localStorage.debugMode=A.hidden,K(A.hidden)};function T(){o(".logs summary").textContent=`Console (${g.childElementCount})`,o(".logs details").open&&requestAnimationFrame(()=>{g.scrollTop=g.scrollHeight})}o(".logs details").ontoggle=T;o(".logs button").onclick=()=>{g.replaceChildren(),T()};function G(e,...t){if(A.hidden)return;const n=t.map(s=>{if(typeof s!="object"||s instanceof Error)return String(s);try{return JSON.stringify(s,null,2)}catch{return String(s)}}).join(" "),r=document.createElement("pre");r.className=e,r.textContent=`${new Date().toLocaleTimeString()}  ${e.toUpperCase()}  ${n}`,g.childElementCount===200&&g.firstElementChild.remove(),g.append(r),T()}for(const e of["log","error","warn","info"]){const t=console[e];console[e]=(...n)=>{t.apply(console,n),G(e,...n)}}var q;(q=navigator.serviceWorker)==null||q.addEventListener("message",({data:e})=>{(e==null?void 0:e.type)==="SW_LOG"&&G(e.level,e.message)});function p(e,t=""){console.error(e,t),o(".error-banner summary").textContent=(e==null?void 0:e.message)||String(e),o(".error-banner pre").textContent=[t,e==null?void 0:e.stack].filter(Boolean).join(`
-`),_.hidden=!1}o(".error-banner button").onclick=()=>{_.hidden=!0};window.onerror=(e,t,n,r,s)=>(p(s||e,`${t}:${n}:${r}`),!0);window.addEventListener("unhandledrejection",e=>{p(e.reason??"Unknown error"),e.preventDefault()});function H(e,t){try{return JSON.parse(localStorage.getItem(e))??t}catch(n){return p(n,e),t}}function Q(e,t){try{return localStorage.setItem(e,JSON.stringify(t)),!0}catch(n){p(n,e),n.name==="QuotaExceededError"&&alert("Storage full. Could not save your library.")}}let f=H(M,null);const d=new Map,h=new Map;let a=null;function X(e){e.id===(f==null?void 0:f.id)&&Object.assign(e,f),Number.isFinite(e.progress)||(e.progress=0),Number.isFinite(e.duration)||(e.duration=0),typeof e.interactedAt!="string"&&(e.interactedAt=null),typeof e.isNew!="boolean"&&(e.isNew=!(e.interactedAt||e.progress>0||e.duration>0)),d.set(e.id,e)}for(const e of H(J,[]))X(e);function D(){return Q(J,[...d.values()])?(localStorage.removeItem(M),f=null,!0):!1}function Y(e,t){const n=t.duration>0?t.progress/t.duration*100:0;e.style.setProperty("--played",`${n}%`)}function Z(e,t){e.querySelector(".file-name").textContent=t.name||"Unnamed file",e.querySelector(".badge").hidden=!t.isNew}function le(e){const t=o("#file-row").content.firstElementChild.cloneNode(!0);Z(t,e),Y(t,e),t.setAttribute("aria-current",a===e),t.querySelector(".file-entry").onclick=()=>$(e);const n=t.querySelector(".remove");n.setAttribute("aria-label",`Remove ${e.name||"unnamed file"} from library`),n.onclick=()=>ne(e),h.set(e.id,t),W.append(t)}function S(){const e=!d.size,t=w.getAttribute("aria-expanded")==="true";m.hidden=!L.matches&&e,m.inert=L.matches&&!t;const n=m.hidden?document.body:m;U.parentElement!==n&&n.append(U);for(const r of document.querySelectorAll("header .upload, .library ul, .library .danger"))r.hidden=e;for(const r of document.querySelectorAll(".empty, .no-files"))r.hidden=!e;o(".player > p").hidden=e||!!a;for(const r of[i,I,o(".skip-controls")])r.hidden=!a;if(!m.inert&&h.size!==d.size)for(const r of d.values())h.has(r.id)||le(r)}function b(e){!e&&!o(".scrim").hidden&&w.focus(),w.setAttribute("aria-expanded",e),w.setAttribute("aria-label",e?"Close file menu":"Open file menu"),o("main").inert=e,o(".scrim").hidden=!e,S(),e&&(m.scrollTop=0)}w.onclick=()=>b(o(".scrim").hidden);o(".scrim").onclick=()=>b(!1);L.onchange=()=>b(!1);function k(){visualViewport.scale===1&&(document.body.style.maxHeight=`${visualViewport.height}px`)}window.visualViewport&&(visualViewport.addEventListener("resize",k),window.addEventListener("pageshow",k),k());let N;function O(){clearTimeout(N),V.hidden=!0}o(".toast button").onclick=O;document.addEventListener("keydown",e=>{e.key!=="Escape"||P.open||(o(".scrim").hidden?O():b(!1))});async function ee(e,t=!1){let n=0,r,s;for(const[c,l]of e.entries()){const u=l.file?ae(l.file,c):l;if(!d.has(u.id)){if(u.size>ie){alert(`${u.name} exceeds the 1,000 MiB limit.`);continue}if(l.file)try{await C(["mediaFiles"],x=>x.add({id:u.id,blob:l.file}))}catch(x){console.error(x),alert(`Storage error. Could not save ${u.name}.`);continue}X(u),r||(r=u,s=l.file),n++}}return n&&!D()?(S(),!1):(t&&await C(["sharedFiles"],c=>{for(const l of e)c.delete(l.id)}),n?($(r,s),clearTimeout(N),o(".toast span").textContent=`${n} ${t?"shared ":""}file${n===1?"":"s"} added`,V.hidden=!1,N=setTimeout(O,5e3),!0):!1)}for(const e of document.querySelectorAll(".upload"))e.onclick=()=>v.click();v.onchange=()=>{const e=Array.from(v.files,t=>({file:t}));v.value="",ee(e)};let j=0;function F({type:e}={}){if(!a||!i.src)return;Number.isFinite(i.duration)&&(a.duration=i.duration),i.readyState&&e!=="durationchange"&&(a.progress=i.currentTime);const t=h.get(a.id);if(e==="play"&&(a.isNew=!1,a.interactedAt??(a.interactedAt=new Date().toISOString()),I.querySelector(".badge").hidden=!0,t&&(t.querySelector(".badge").hidden=!0)),t&&Y(t,a),e==="durationchange"||e==="timeupdate"&&performance.now()-j<5e3)return;const{id:n,progress:r,duration:s,interactedAt:c,isNew:l}=a;f={id:n,progress:r,duration:s,interactedAt:c,isNew:l},j=performance.now(),Q(M,f)}for(const e of["durationchange","timeupdate","pause","seeked","ended","play"])i.addEventListener(e,F);window.addEventListener("pagehide",F);document.addEventListener("visibilitychange",()=>{document.hidden?F():window.visualViewport&&k()});i.onplaying=()=>{a&&(localStorage.lastPlayedFileId=a.id)};i.onerror=()=>{var e;alert(`Error playing media: ${((e=i.error)==null?void 0:e.message)||"Unknown error"}`),E(null)};for(const e of document.querySelectorAll(".skip")){const t=Number(e.dataset.skip);let n=-1/0;e.onclick=({timeStamp:r})=>{!Number.isFinite(i.duration)||r-n<200||(n=r,i.currentTime=Math.max(0,Math.min(i.duration,i.currentTime+t)))}}function E(e){var t,n,r;a!==e&&(i.src&&(F(),i.pause(),i.src.startsWith("blob:")&&URL.revokeObjectURL(i.src),i.removeAttribute("src"),i.load()),e&&f&&f.id!==e.id&&D(),(t=h.get(a==null?void 0:a.id))==null||t.setAttribute("aria-current","false"),a=e,e&&((n=h.get(e.id))==null||n.setAttribute("aria-current","true"),Z(I,e),i.classList.toggle("audio",!!((r=e.type)!=null&&r.startsWith("audio/")))),S())}async function te(e){const t=await B("mediaFiles",n=>n.get(e.id));return(t==null?void 0:t.blob)??null}async function $(e,t){if(o(".scrim").hidden||b(!1),E(e),!i.src){if(console.log("Opening file",e.name),t===void 0&&(t=await te(e)),a!==e||i.src)return;if(!t&&!e.data)return re(e);t!=null&&t.type.startsWith("audio/")&&i.classList.add("audio"),i.src=t?URL.createObjectURL(t):e.data,i.currentTime=e.progress}i.play().catch(n=>{n.name!=="AbortError"&&console.warn("Playback",n)})}async function ne(e){try{await C(["mediaFiles"],t=>e?t.delete(e.id):t.clear()),re(e)}catch(t){console.error(t),alert("Could not remove files from the library.")}}function re(e){var t;(!e||e===a)&&E(null),(!e||e.id===localStorage.lastPlayedFileId)&&localStorage.removeItem("lastPlayedFileId"),e?(d.delete(e.id),(t=h.get(e.id))==null||t.remove(),h.delete(e.id)):(d.clear(),h.clear(),W.replaceChildren()),D(),d.size?S():b(!1)}o(".library .danger").onclick=()=>P.showModal();P.querySelector("form").onsubmit=e=>{var t;((t=e.submitter)==null?void 0:t.value)==="remove"&&ne()};function oe(){if(location.hash==="#play-latest")return history.replaceState(history.state,"",location.pathname+location.search),d.get(localStorage.lastPlayedFileId)??[...d.values()].at(-1)}window.addEventListener("hashchange",()=>{const e=oe();e&&$(e)});async function ce(){const e=new URLSearchParams(location.search),t=e.get("shared")==="true",n=e.get("error")==="share_failed";if((t||n)&&history.replaceState({},"",location.pathname),n&&!t){const u=new Error(e.get("error_msg")||"Failed to share files");u.name=e.get("error_name")||"ShareError",p(u,"Android share operation")}const r=oe()??d.get(localStorage.lastPlayedFileId),s=t?null:r??null;s?E(s):S();const[c,l]=await Promise.all([se.catch(p),s&&te(s).catch(p)]);c!=null&&c.length&&await ee(c,!0)||r&&a===s&&d.has(r.id)&&$(r,s?l:void 0)}ce().catch(p);
+    <script type="module">let b;function W(){if(b)return b;const e=indexedDB.open("localfilesDB",2);return e.onupgradeneeded=()=>{const t=e.result;for(const n of["mediaFiles","sharedFiles"])t.objectStoreNames.contains(n)||t.createObjectStore(n,{keyPath:"id"})},b=V(e).then(t=>(t.onclose=()=>{b=null},t)).catch(t=>{throw b=null,t}),b}function V(e){return new Promise((t,n)=>{e.onsuccess=()=>t(e.result),e.onerror=()=>n(e.error)})}async function _(e,t){const n=await W();return V(t(n.transaction(e).objectStore(e)))}async function I(e,t){const r=(await W()).transaction(e,"readwrite");return new Promise((s,d)=>{r.oncomplete=()=>s(),r.onabort=()=>d(r.error);try{t(...e.map(i=>r.objectStore(i)))}catch(i){r.abort(),d(i)}})}const se=1e3*1024*1024;function le(e,t){const n=`file-${Date.now()}-${String(t).padStart(6,"0")}-${crypto.randomUUID()}`,r=e.name||`shared-${n}.${e.type.split("/")[1]||"bin"}`;return{id:n,name:r,type:e.type,size:e.size,dateAdded:new Date().toISOString()}}const ce=_("sharedFiles",e=>e.getAll()),o=e=>document.querySelector(e),a=o("#media-player"),N=o(".player .file-title"),D=o(".library ul"),y=o("#files"),v=o("#files-toggle"),z=o("footer"),P=matchMedia("(max-width: 767px), (pointer: coarse) and (max-height: 520px)"),C=o("input[type=file]"),J=o(".toast"),T=o("dialog"),K=o(".error-banner"),E=o(".logs"),m=o(".output"),G="localFilesAppMetadata",q="localFilesPlayback";o("#build").href=`${o("nav a").href}/commit/b34557149df3680ed67c44642feeef0ab03055bc`;o("#build code").textContent="b34557149df3680ed67c44642feeef0ab03055bc".slice(0,7);o(".update").onclick=async({currentTarget:e})=>{var t,n;e.disabled=!0,e.textContent="Checking…";try{const r=await((t=navigator.serviceWorker)==null?void 0:t.getRegistration());await(r==null?void 0:r.update()),(n=r==null?void 0:r.waiting)==null||n.postMessage({type:"SKIP_WAITING"})}catch(r){console.error("Error checking for updates",r)}finally{location.reload()}};function H(e){E.hidden=!e,o("#debug").setAttribute("aria-pressed",e),o("#debug").textContent=e?"Debug log on":"Debug log off"}H(localStorage.debugMode==="true"||location.hash==="#debug");o("#debug").onclick=()=>{localStorage.debugMode=E.hidden,H(E.hidden)};function O(){o(".logs summary").textContent=`Console (${m.childElementCount})`,o(".logs details").open&&requestAnimationFrame(()=>{m.scrollTop=m.scrollHeight})}o(".logs details").ontoggle=O;o(".logs button").onclick=()=>{m.replaceChildren(),O()};function Q(e,...t){if(E.hidden)return;const n=t.map(s=>{if(typeof s!="object"||s instanceof Error)return String(s);try{return JSON.stringify(s,null,2)}catch{return String(s)}}).join(" "),r=document.createElement("pre");r.className=e,r.textContent=`${new Date().toLocaleTimeString()}  ${e.toUpperCase()}  ${n}`,m.childElementCount===200&&m.firstElementChild.remove(),m.append(r),O()}for(const e of["log","error","warn","info"]){const t=console[e];console[e]=(...n)=>{t.apply(console,n),Q(e,...n)}}var B;(B=navigator.serviceWorker)==null||B.addEventListener("message",({data:e})=>{(e==null?void 0:e.type)==="SW_LOG"&&Q(e.level,e.message)});function g(e,t=""){console.error(e,t),o(".error-banner summary").textContent=(e==null?void 0:e.message)||String(e),o(".error-banner pre").textContent=[t,e==null?void 0:e.stack].filter(Boolean).join(`
+`),K.hidden=!1}o(".error-banner button").onclick=()=>{K.hidden=!0};window.onerror=(e,t,n,r,s)=>(g(s||e,`${t}:${n}:${r}`),!0);window.addEventListener("unhandledrejection",e=>{g(e.reason??"Unknown error"),e.preventDefault()});function X(e,t){try{return JSON.parse(localStorage.getItem(e))??t}catch(n){return g(n,e),t}}function Y(e,t){try{return localStorage.setItem(e,JSON.stringify(t)),!0}catch(n){g(n,e),n.name==="QuotaExceededError"&&alert("Storage full. Could not save your library.")}}let f=X(q,null);const u=new Map,p=new Map;let l=null;function Z(e){e.id===(f==null?void 0:f.id)&&Object.assign(e,f),Number.isFinite(e.progress)||(e.progress=0),Number.isFinite(e.duration)||(e.duration=0),typeof e.interactedAt!="string"&&(e.interactedAt=null),typeof e.isNew!="boolean"&&(e.isNew=!(e.interactedAt||e.progress>0||e.duration>0)),u.set(e.id,e)}for(const e of X(G,[]))Z(e);function U(){return Y(G,[...u.values()])?(localStorage.removeItem(q),f=null,!0):!1}function ee(e,t){const n=t.duration>0?t.progress/t.duration*100:0;e.style.setProperty("--played",`${n}%`)}function te(e,t){e.querySelector(".file-name").textContent=t.name||"Unnamed file",e.querySelector(".badge").hidden=!t.isNew}function de(e){const t=o("#file-row").content.firstElementChild.cloneNode(!0);te(t,e),ee(t,e),t.setAttribute("aria-current",l===e),t.querySelector(".file-entry").onclick=()=>L(e);const n=t.querySelector(".remove");n.setAttribute("aria-label",`Remove ${e.name||"unnamed file"} from library`),n.onclick=()=>oe(e),p.set(e.id,t),D.append(t)}function k(){const e=!u.size,t=v.getAttribute("aria-expanded")==="true";y.hidden=!P.matches&&e,y.inert=P.matches&&!t;const n=y.hidden?document.body:y;z.parentElement!==n&&n.append(z),o("header .upload").hidden=y.hidden,D.hidden=e,o(".library .danger").hidden=e;for(const r of document.querySelectorAll(".empty, .no-files"))r.hidden=!e;o(".player > p").hidden=e||!!l;for(const r of[a,N,o(".skip-controls")])r.hidden=!l;if(!y.inert&&p.size!==u.size)for(const r of u.values())p.has(r.id)||de(r)}function S(e){h(),!e&&!o(".scrim").hidden&&v.focus(),v.setAttribute("aria-expanded",e),v.querySelector("span").textContent=e?"Close":"Library",o("main").inert=e,o(".scrim").hidden=!e,k(),e&&(y.scrollTop=0)}v.onclick=()=>S(o(".scrim").hidden);o(".scrim").onclick=()=>S(!1);P.onchange=()=>S(!1);function F(){visualViewport.scale===1&&(document.body.style.maxHeight=`${visualViewport.height}px`)}window.visualViewport&&(visualViewport.addEventListener("resize",F),window.addEventListener("pageshow",F),F());let M;function j(){clearTimeout(M),J.hidden=!0}o(".toast button").onclick=j;document.addEventListener("keydown",e=>{e.key!=="Escape"||T.open||(o(".scrim").hidden?j():S(!1))});async function ne(e,t=!1){let n=0,r,s;for(const[d,i]of e.entries()){const c=i.file?le(i.file,d):i;if(!u.has(c.id)){if(c.size>se){alert(`${c.name} exceeds the 1,000 MiB limit.`);continue}if(i.file)try{await I(["mediaFiles"],x=>x.add({id:c.id,blob:i.file}))}catch(x){console.error(x),alert(`Storage error. Could not save ${c.name}.`);continue}Z(c),r||(r=c,s=i.file),n++}}return n&&!U()?(k(),!1):(t&&await I(["sharedFiles"],d=>{for(const i of e)d.delete(i.id)}),n?(L(r,s),clearTimeout(M),o(".toast span").textContent=`${n} ${t?"shared ":""}file${n===1?"":"s"} added`,J.hidden=!1,M=setTimeout(j,5e3),!0):!1)}for(const e of document.querySelectorAll(".upload"))e.onclick=()=>C.click();C.onchange=()=>{const e=Array.from(C.files,t=>({file:t}));C.value="",ne(e)};let R=0;function A({type:e}={}){if(!l||!a.src)return;Number.isFinite(a.duration)&&(l.duration=a.duration),a.readyState&&e!=="durationchange"&&(l.progress=a.currentTime);const t=p.get(l.id);if(e==="play"&&(l.isNew=!1,l.interactedAt??(l.interactedAt=new Date().toISOString()),N.querySelector(".badge").hidden=!0,t&&(t.querySelector(".badge").hidden=!0)),t&&ee(t,l),e==="durationchange"||e==="timeupdate"&&performance.now()-R<5e3)return;const{id:n,progress:r,duration:s,interactedAt:d,isNew:i}=l;f={id:n,progress:r,duration:s,interactedAt:d,isNew:i},R=performance.now(),Y(q,f)}for(const e of["durationchange","timeupdate","pause","seeked","ended","play"])a.addEventListener(e,A);window.addEventListener("pagehide",A);document.addEventListener("visibilitychange",()=>{h(),document.hidden?A():window.visualViewport&&F()});a.onplaying=()=>{l&&(localStorage.lastPlayedFileId=l.id)};a.onerror=()=>{var e;alert(`Error playing media: ${((e=a.error)==null?void 0:e.message)||"Unknown error"}`),$(null)};let w;function h(){w&&(clearInterval(w.timer),w.label.textContent="10",w=null)}window.addEventListener("blur",h);for(const e of document.querySelectorAll(".skip")){let t=function(i){if(!Number.isFinite(a.duration))return;const c=Math.max(0,Math.min(a.duration,a.currentTime+i));a.currentTime=c,(c===0||c===a.duration)&&h()};const n=Number(e.dataset.skip),r=e.querySelector("span");let s=-1/0,d=!1;e.onclick=({detail:i,timeStamp:c})=>{i&&d||c-s<50||(s=c,t(n))},e.oncontextmenu=i=>i.preventDefault(),e.onpointerdown=i=>{if(!i.isPrimary||i.button!==0)return;h(),d=!1,e.setPointerCapture(i.pointerId);let c=n;w={timer:setInterval(()=>{d=!0,r.textContent=Math.abs(c),t(c),c=Math.sign(n)*Math.min(300,Math.abs(c)*2)},500),label:r}},e.onlostpointercapture=h,e.onpointermove=i=>{!w||!e.hasPointerCapture(i.pointerId)||document.elementFromPoint(i.clientX,i.clientY)!==e&&(d=!0,h())}}function $(e){var t,n,r;l!==e&&(h(),a.src&&(A(),a.pause(),a.src.startsWith("blob:")&&URL.revokeObjectURL(a.src),a.removeAttribute("src"),a.load()),e&&f&&f.id!==e.id&&U(),(t=p.get(l==null?void 0:l.id))==null||t.setAttribute("aria-current","false"),l=e,e&&((n=p.get(e.id))==null||n.setAttribute("aria-current","true"),te(N,e),a.classList.toggle("audio",!!((r=e.type)!=null&&r.startsWith("audio/")))),k())}async function re(e){const t=await _("mediaFiles",n=>n.get(e.id));return(t==null?void 0:t.blob)??null}async function L(e,t){if(o(".scrim").hidden||S(!1),$(e),!a.src){if(console.log("Opening file",e.name),t===void 0&&(t=await re(e)),l!==e||a.src)return;if(!t&&!e.data)return ie(e);t!=null&&t.type.startsWith("audio/")&&a.classList.add("audio"),a.src=t?URL.createObjectURL(t):e.data,a.currentTime=e.progress}a.play().catch(n=>{n.name!=="AbortError"&&console.warn("Playback",n)})}async function oe(e){try{await I(["mediaFiles"],t=>e?t.delete(e.id):t.clear()),ie(e)}catch(t){console.error(t),alert("Could not remove files from the library.")}}function ie(e){var t;(!e||e===l)&&$(null),(!e||e.id===localStorage.lastPlayedFileId)&&localStorage.removeItem("lastPlayedFileId"),e?(u.delete(e.id),(t=p.get(e.id))==null||t.remove(),p.delete(e.id)):(u.clear(),p.clear(),D.replaceChildren()),U(),u.size?k():S(!1)}o(".library .danger").onclick=()=>T.showModal();T.querySelector("form").onsubmit=e=>{var t;((t=e.submitter)==null?void 0:t.value)==="remove"&&oe()};function ae(){if(location.hash==="#play-latest")return history.replaceState(history.state,"",location.pathname+location.search),u.get(localStorage.lastPlayedFileId)??[...u.values()].at(-1)}window.addEventListener("hashchange",()=>{const e=ae();e&&L(e)});async function ue(){const e=new URLSearchParams(location.search),t=e.get("shared")==="true",n=e.get("error")==="share_failed";if((t||n)&&history.replaceState({},"",location.pathname),n&&!t){const c=new Error(e.get("error_msg")||"Failed to share files");c.name=e.get("error_name")||"ShareError",g(c,"Android share operation")}const r=ae()??u.get(localStorage.lastPlayedFileId),s=t?null:r??null;s?$(s):k();const[d,i]=await Promise.all([ce.catch(g),s&&re(s).catch(g)]);d!=null&&d.length&&await ne(d,!0)||r&&l===s&&u.has(r.id)&&L(r,s?i:void 0)}ue().catch(g);
 </script>
   <link rel="manifest" href="/manifest.webmanifest"><script id="vite-plugin-pwa:inline-sw">if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/sw.js', { scope: '/' })})}</script></head>
   <body id="app">
     <header>
-      <button id="files-toggle" aria-controls="files" aria-expanded="false" aria-label="Open file menu">
-        <svg width="24" height="24" aria-hidden="true">
-          <path d="M3 6H21M3 12H21M3 18H21" />
+      <button id="files-toggle" aria-controls="files" aria-expanded="false">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M2 18V6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z" />
           <path d="M5 5L19 19M19 5L5 19" />
         </svg>
+        <span>Library</span>
       </button>
       <h1>localfiles<span>.stream</span></h1>
       <input type="file" accept="audio/*,video/*" multiple hidden />
-      <button class="upload" hidden>Add files</button>
+      <button class="upload" hidden>
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 12h14M12 5v14" />
+        </svg>
+        Add files
+      </button>
     </header>
 
     <section class="error-banner" role="alert" hidden>
@@ -681,10 +733,7 @@
         <div class="library">
           <ul hidden></ul>
           <button class="danger" hidden>Remove all</button>
-          <div class="no-files">
-            <p>No files yet</p>
-            <button class="upload">Add files</button>
-          </div>
+          <p class="no-files">No files yet</p>
         </div>
       </aside>
       <div class="scrim" hidden></div>
