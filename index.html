@@ -175,6 +175,7 @@
 
       #files-toggle[aria-expanded="true"] path:first-child,
       #files-toggle[aria-expanded="false"] path:last-child,
+      header .upload svg,
       #files-toggle {
         display: none;
       }
@@ -339,7 +340,7 @@
         color: #babdff;
         font-size: 13px;
         font-weight: 650;
-        touch-action: manipulation;
+        touch-action: none;
         user-select: none;
       }
 
@@ -468,8 +469,7 @@
         box-shadow: 0 4px 18px #0005;
       }
 
-      .toast button,
-      #files-toggle {
+      .toast button {
         width: 44px;
         height: 44px;
         padding: 0;
@@ -532,26 +532,53 @@
         header {
           flex: none;
           min-height: 0;
-          padding-block: 8px max(8px, env(safe-area-inset-bottom));
+          padding-block: 12px calc(clamp(12px, 3dvh, 28px) + env(safe-area-inset-bottom));
           border-top: 1px solid var(--divider);
           border-bottom: 0;
-          flex-wrap: wrap;
+        }
+        header,
+        .skip-controls {
+          justify-content: center;
+          gap: 12px;
+        }
+        header button,
+        .skip {
+          flex: 1 1 0;
+          max-width: 132px;
+          border-radius: 32px;
         }
         button,
         summary,
         footer a {
-          min-height: 44px;
+          min-height: 48px;
         }
-        .remove {
-          width: 44px;
+        .remove,
+        .toast button {
+          width: 48px;
+        }
+        h1,
+        .empty .upload {
+          display: none;
+        }
+        header .upload svg {
+          display: block;
+        }
+        #files-toggle,
+        header .upload {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          padding: 8px;
+          font-weight: 600;
+          touch-action: manipulation;
         }
         #files-toggle {
-          display: grid;
-          place-items: center;
-          margin-left: -12px;
+          background: #313138;
         }
-        header .upload {
-          padding-inline: 16px;
+        #files-toggle:is(:active, [aria-expanded="true"]) {
+          background: #37386c;
+          color: #dedfff;
         }
         aside {
           position: absolute;
@@ -602,17 +629,39 @@
         .player {
           overflow: auto;
         }
+        .player .file-title,
+        .empty,
+        .player > p {
+          margin-block: auto;
+        }
         .player .file-title {
-          margin-bottom: auto;
           min-height: 1lh;
           overflow: auto;
         }
-        .empty,
-        .player > p {
-          margin-block: auto 10dvh;
+        .empty p {
+          margin-bottom: 0;
+        }
+        video.audio {
+          max-width: 384px;
+          align-self: center;
+        }
+        video.audio::-webkit-media-controls-current-time-display,
+        video.audio::-webkit-media-controls-time-remaining-display {
+          order: -1;
+        }
+        video.audio::-webkit-media-controls-play-button {
+          min-width: 48px;
+          height: 48px;
+          background-size: 32px;
+        }
+        video.audio::-webkit-media-controls-timeline {
+          padding-inline: 8px;
         }
         .skip-controls {
-          padding-bottom: 0;
+          padding-block: 12px 0;
+        }
+        .skip {
+          height: 64px;
         }
         .toast:not([hidden]) {
           top: auto;
@@ -631,11 +680,8 @@
       }
 
       @media (max-width: 335px) {
-        header .upload {
-          padding-inline: 12px;
-        }
-        h1 {
-          font-size: 15px;
+        :root {
+          --gutter: 8px;
         }
       }
 
@@ -654,15 +700,21 @@
   </head>
   <body id="app">
     <header>
-      <button id="files-toggle" aria-controls="files" aria-expanded="false" aria-label="Open file menu">
-        <svg width="24" height="24" aria-hidden="true">
-          <path d="M3 6H21M3 12H21M3 18H21" />
+      <button id="files-toggle" aria-controls="files" aria-expanded="false">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M2 18V6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z" />
           <path d="M5 5L19 19M19 5L5 19" />
         </svg>
+        <span>Library</span>
       </button>
       <h1>localfiles<span>.stream</span></h1>
       <input type="file" accept="audio/*,video/*" multiple hidden />
-      <button class="upload" hidden>Add files</button>
+      <button class="upload" hidden>
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 12h14M12 5v14" />
+        </svg>
+        Add files
+      </button>
     </header>
 
     <section class="error-banner" role="alert" hidden>
@@ -678,10 +730,7 @@
         <div class="library">
           <ul hidden></ul>
           <button class="danger" hidden>Remove all</button>
-          <div class="no-files">
-            <p>No files yet</p>
-            <button class="upload">Add files</button>
-          </div>
+          <p class="no-files">No files yet</p>
         </div>
       </aside>
       <div class="scrim" hidden></div>
@@ -948,8 +997,9 @@
         sidebar.inert = narrow.matches && !open;
         const parent = sidebar.hidden ? document.body : sidebar;
         if (footer.parentElement !== parent) parent.append(footer);
-        for (const node of document.querySelectorAll("header .upload, .library ul, .library .danger"))
-          node.hidden = empty;
+        $("header .upload").hidden = sidebar.hidden;
+        list.hidden = empty;
+        $(".library .danger").hidden = empty;
         for (const node of document.querySelectorAll(".empty, .no-files")) node.hidden = !empty;
         $(".player > p").hidden = empty || !!current;
         for (const node of [player, heading, $(".skip-controls")]) node.hidden = !current;
@@ -960,9 +1010,10 @@
       }
 
       function setMenu(open) {
+        stopSkipping();
         if (!open && !$(".scrim").hidden) menu.focus();
         menu.setAttribute("aria-expanded", open);
-        menu.setAttribute("aria-label", open ? "Close file menu" : "Open file menu");
+        menu.querySelector("span").textContent = open ? "Close" : "Library";
         $("main").inert = open;
         $(".scrim").hidden = !open;
         layout();
@@ -1074,6 +1125,7 @@
       }
       window.addEventListener("pagehide", syncPlayback);
       document.addEventListener("visibilitychange", () => {
+        stopSkipping();
         if (document.hidden) syncPlayback();
         else if (window.visualViewport) fitViewport();
       });
@@ -1084,18 +1136,58 @@
         alert(`Error playing media: ${player.error?.message || "Unknown error"}`);
         selectFile(null);
       };
+      let hold;
+      function stopSkipping() {
+        if (!hold) return;
+        clearInterval(hold.timer);
+        hold.label.textContent = "10";
+        hold = null;
+      }
+      window.addEventListener("blur", stopSkipping);
       for (const button of document.querySelectorAll(".skip")) {
-        const seconds = Number(button.dataset.skip);
+        const step = Number(button.dataset.skip);
+        const label = button.querySelector("span");
         let lastSkip = -Infinity;
-        button.onclick = ({ timeStamp }) => {
-          if (!Number.isFinite(player.duration) || timeStamp - lastSkip < 200) return;
+        let held = false;
+        function skip(seconds) {
+          if (!Number.isFinite(player.duration)) return;
+          const target = Math.max(0, Math.min(player.duration, player.currentTime + seconds));
+          player.currentTime = target;
+          if (target === 0 || target === player.duration) stopSkipping();
+        }
+        button.onclick = ({ detail, timeStamp }) => {
+          if ((detail && held) || timeStamp - lastSkip < 50) return;
           lastSkip = timeStamp;
-          player.currentTime = Math.max(0, Math.min(player.duration, player.currentTime + seconds));
+          skip(step);
+        };
+        button.oncontextmenu = (event) => event.preventDefault();
+        button.onpointerdown = (event) => {
+          if (!event.isPrimary || event.button !== 0) return;
+          stopSkipping();
+          held = false;
+          button.setPointerCapture(event.pointerId);
+          let seconds = step;
+          const timer = setInterval(() => {
+            held = true;
+            label.textContent = Math.abs(seconds);
+            skip(seconds);
+            seconds = Math.sign(step) * Math.min(300, Math.abs(seconds) * 2);
+          }, 500);
+          hold = { timer, label };
+        };
+        button.onlostpointercapture = stopSkipping;
+        button.onpointermove = (event) => {
+          if (!hold || !button.hasPointerCapture(event.pointerId)) return;
+          if (document.elementFromPoint(event.clientX, event.clientY) !== button) {
+            held = true;
+            stopSkipping();
+          }
         };
       }
 
       function selectFile(item) {
         if (current === item) return;
+        stopSkipping();
         if (player.src) {
           syncPlayback();
           player.pause();
