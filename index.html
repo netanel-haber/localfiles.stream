@@ -454,13 +454,12 @@
       #play-toggle {
         place-items: center;
         flex: none;
-        width: 84px;
-        height: 84px;
+        width: 92px;
+        height: 92px;
         padding: 0;
         border-radius: 50%;
         color: #171724;
-        border: 3px solid transparent;
-        background: #bdc2ff padding-box;
+        background: #bdc2ff;
       }
 
       #play-toggle svg {
@@ -664,26 +663,27 @@
           flex-direction: column-reverse;
         }
         header {
-          --side: max(0px, 50vw - 118px);
+          --side: max(0px, 50vw - 134px);
+          --files-width: 80px;
           display: grid;
-          grid-template-columns: 1fr 2fr;
+          grid-template-columns: 1fr var(--files-width) 1fr;
           position: relative;
           z-index: 3;
           flex: none;
           min-height: 0;
           padding: 8px var(--side) calc(8px + env(safe-area-inset-bottom));
-          gap: 8px;
-          font-size: 16px;
+          gap: 0;
+          font-size: 17px;
           background: transparent;
           border-bottom: 0;
         }
-        /* Draw a single slim surface behind the larger touch targets. */
+        /* Keep the labels centered while extending the outer targets to the edges. */
         header::before {
           content: "";
           position: absolute;
-          inset: 16px var(--side) calc(16px + env(safe-area-inset-bottom));
+          inset: 10px var(--side) calc(10px + env(safe-area-inset-bottom));
           background: #222225;
-          border-radius: 24px;
+          border-radius: 32px;
         }
         #files-toggle::after,
         .add-controls > button::after {
@@ -693,10 +693,6 @@
         }
         #files-toggle::after {
           left: calc(-1 * var(--side));
-          right: -4px;
-        }
-        .add-controls > .upload::after {
-          left: -4px;
         }
         .add-controls > .link-toggle::after {
           right: calc(-1 * var(--side));
@@ -745,18 +741,22 @@
           align-content: center;
         }
         .add-controls {
+          grid-column: span 2;
+          grid-template-columns: var(--files-width) 1fr;
           background: transparent;
           box-shadow: none;
         }
         .add-controls svg {
-          width: 18px;
-          height: 18px;
+          inset-inline: var(--files-width) auto;
+          transform: translateX(-50%);
+          width: 20px;
+          height: 20px;
         }
         #files-toggle,
         .add-controls > button {
           padding-inline: 4px;
-          min-height: 62px;
-          font-weight: 500;
+          min-height: 68px;
+          font-weight: 550;
           color: #e3e3e9;
           outline-offset: -8px;
           border-radius: 28px;
@@ -767,13 +767,17 @@
         #files-toggle {
           position: relative;
           display: block;
+          padding-left: 14px;
           background: transparent;
           touch-action: manipulation;
+        }
+        .add-controls .link-toggle {
+          padding-right: 14px;
         }
         #files-toggle::before {
           content: "";
           position: absolute;
-          right: -4px;
+          right: 0;
           top: 22px;
           bottom: 22px;
           width: 1px;
@@ -858,11 +862,11 @@
           border-radius: 36px;
         }
         .skip svg {
-          width: 44px;
-          height: 44px;
+          width: 48px;
+          height: 48px;
         }
         .skip span {
-          font-size: 14px;
+          font-size: 15px;
         }
 
         /* Audio uses the same media element as video, with a single transport row. */
@@ -960,12 +964,12 @@
           outline-offset: -5px;
         }
         main.audio .skip-controls {
-          width: min(100%, 276px);
+          width: min(100%, 300px);
           gap: 0;
           padding-top: 4px;
         }
         main.audio .skip {
-          height: 84px;
+          height: 92px;
           background: transparent;
           color: var(--text);
         }
@@ -980,8 +984,8 @@
           font-weight: 550;
           text-align: center;
           padding: 0;
-          width: 76px;
-          height: 48px;
+          width: 88px;
+          height: 54px;
           cursor: pointer;
         }
         @media (max-height: 470px) {
@@ -997,6 +1001,9 @@
           }
         }
         @media (max-height: 340px) {
+          #rate {
+            height: 48px;
+          }
           main.audio .skip,
           #play-toggle {
             height: 64px;
@@ -1151,7 +1158,7 @@
             <span>10</span>
           </button>
           <button class="audio-only" id="play-toggle" aria-label="Play">
-            <svg width="36" height="36" viewBox="0 0 32 32" aria-hidden="true">
+            <svg width="40" height="40" viewBox="0 0 32 32" aria-hidden="true">
               <path d="M8 5.5Q8 2.5 11 4l17 10q3 2 0 4L11 28q-3 1.5-3-1.5Z" />
               <path d="M7 6q0-2 2-2h2q2 0 2 2v20q0 2-2 2H9q-2 0-2-2ZM19 6q0-2 2-2h2q2 0 2 2v20q0 2-2 2h-2q-2 0-2-2Z" />
             </svg>
