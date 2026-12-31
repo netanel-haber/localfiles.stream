@@ -178,15 +178,15 @@
         touch-action: manipulation;
       }
 
-      .add-controls .upload {
+      .add-controls :where(.upload) {
         border-radius: 16px 0 0 16px;
       }
 
-      .add-controls .link-toggle {
+      .add-controls :where(.link-toggle) {
         border-radius: 0 16px 16px 0;
       }
 
-      @media (hover: hover) {
+      @media (hover: hover) and (min-width: 768px) {
         .add-controls > button:hover {
           background: #ffffff26;
         }
@@ -261,7 +261,7 @@
       }
 
       .skip svg {
-        stroke-width: 2.5;
+        stroke-width: 2.1;
       }
 
       #files-toggle,
@@ -459,8 +459,8 @@
         padding: 0;
         border-radius: 50%;
         color: #171724;
-        background: #bdc2ff;
-        box-shadow: inset 0 1px 0 #ffffff66, 0 2px 5px #0003;
+        border: 3px solid transparent;
+        background: #bdc2ff padding-box;
       }
 
       #play-toggle svg {
@@ -677,7 +677,14 @@
           background: transparent;
           border-bottom: 0;
         }
-        /* Keep the whole bar tappable, including the space around the pills. */
+        /* Draw a single slim surface behind the larger touch targets. */
+        header::before {
+          content: "";
+          position: absolute;
+          inset: 16px var(--side) calc(16px + env(safe-area-inset-bottom));
+          background: #222225;
+          border-radius: 24px;
+        }
         #files-toggle::after,
         .add-controls > button::after {
           content: "";
@@ -737,14 +744,22 @@
           min-height: 56px;
           align-content: center;
         }
+        .add-controls {
+          background: transparent;
+          box-shadow: none;
+        }
         .add-controls svg {
-          width: 22px;
-          height: 22px;
+          width: 18px;
+          height: 18px;
         }
         #files-toggle,
         .add-controls > button {
           padding-inline: 4px;
           min-height: 62px;
+          font-weight: 500;
+          color: #e3e3e9;
+          outline-offset: -8px;
+          border-radius: 28px;
         }
         h1 {
           display: none;
@@ -752,15 +767,22 @@
         #files-toggle {
           position: relative;
           display: block;
-          border-radius: 16px;
-          background: #242427;
-          box-shadow: inset 0 1px 0 #ffffff0e;
-          font-weight: 600;
+          background: transparent;
           touch-action: manipulation;
         }
-        #files-toggle:is(:active, [aria-expanded="true"]) {
-          background: #37386c;
-          color: #dedfff;
+        #files-toggle::before {
+          content: "";
+          position: absolute;
+          right: -4px;
+          top: 22px;
+          bottom: 22px;
+          width: 1px;
+          background: #444449;
+        }
+        header .add-controls > button:is(:active, :focus-visible, [aria-expanded="true"]),
+        #files-toggle:is(:active, :focus-visible, [aria-expanded="true"]) {
+          background: transparent;
+          color: #b6bafa;
         }
         aside {
           position: absolute;
