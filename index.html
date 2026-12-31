@@ -76,7 +76,7 @@
       footer,
       footer nav,
       footer a,
-      .toast:not([hidden]),
+      .toast,
       .skip-controls,
       .actions,
       .logs,
@@ -573,26 +573,41 @@
         background: #000b;
       }
 
-      .toast:not([hidden]) {
+      .toast {
         position: absolute;
-        top: 16px;
+        top: max(12px, env(safe-area-inset-top));
         left: 50%;
         transform: translateX(-50%);
-        gap: 12px;
+        gap: 8px;
         width: max-content;
         max-width: calc(100% - 32px);
-        padding: 4px 4px 4px 16px;
-        border: 1px solid #515159;
-        border-radius: 12px;
-        background: #29292d;
-        box-shadow: 0 4px 18px #0005;
+        padding-left: 16px;
+        border-radius: 24px;
+        background: #303034;
+        box-shadow: inset 0 1px 0 #ffffff12, 0 4px 14px #0004;
+        font-size: 14px;
+        font-weight: 550;
       }
 
       .toast button {
-        width: 44px;
-        height: 44px;
+        width: 48px;
+        height: 48px;
         padding: 0;
+        border-radius: 50%;
+        color: var(--muted);
         font-size: 22px;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        .toast {
+          transition: opacity 160ms, display 160ms allow-discrete;
+        }
+        .toast[hidden] {
+          opacity: 0;
+        }
+        @starting-style {
+          .toast { opacity: 0; }
+        }
       }
 
       .actions {
@@ -713,17 +728,14 @@
         footer a {
           min-height: 48px;
         }
-        .remove,
-        .toast button {
+        .remove {
           width: 52px;
           min-height: 52px;
+          margin-top: 2px;
         }
         .file-entry {
           min-height: 56px;
           align-content: center;
-        }
-        .remove {
-          margin-top: 2px;
         }
         .add-controls svg {
           width: 22px;
@@ -921,6 +933,10 @@
         #duration {
           text-align: right;
         }
+        /* The timeline sits against the edges of the scrollable player. */
+        .timeline :focus-visible {
+          outline-offset: -5px;
+        }
         main.audio .skip-controls {
           width: min(100%, 276px);
           gap: 0;
@@ -936,7 +952,7 @@
           background: transparent;
           color: #b6b6c1;
           border: 0;
-          border-radius: 12px;
+          border-radius: 18px;
           font: inherit;
           font-size: 16px;
           font-weight: 550;
@@ -989,10 +1005,6 @@
           @keyframes show-link {
             from { opacity: 0; transform: translateY(5px); }
           }
-        }
-        .toast:not([hidden]) {
-          top: auto;
-          bottom: min(180px, 100% - 72px);
         }
         dialog {
           margin: auto auto max(16px, env(safe-area-inset-bottom));
@@ -1136,6 +1148,9 @@
         </div>
       </main>
       <div class="toast" role="status" hidden>
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+          <path d="m3 9 4 4 8-8" fill="none" stroke="#bdc2ff" stroke-width="2" stroke-linecap="round" />
+        </svg>
         <span></span>
         <button aria-label="Dismiss notification">×</button>
       </div>
@@ -1478,10 +1493,11 @@
         if (!count) return false;
         playFile(first, firstBlob);
         clearTimeout(toastTimer);
-        $(".toast span").textContent =
-          `${count} ${shared ? "shared " : ""}file${count === 1 ? "" : "s"} added`;
+        $(".toast span").textContent = count === 1
+          ? (shared ? "Shared file added" : "File added")
+          : `${count} ${shared ? "shared " : ""}files added`;
         toast.hidden = false;
-        toastTimer = setTimeout(dismissToast, 5000);
+        toastTimer = setTimeout(dismissToast, 3000);
         return true;
       }
 
