@@ -161,6 +161,51 @@
         color: #080809;
       }
 
+      .link-input {
+        display: flex;
+        align-items: center;
+        width: min(280px, 32vw);
+        border: 1px solid var(--divider);
+        border-radius: 8px;
+        background: #121212;
+      }
+
+      .link-input input {
+        width: 0;
+        flex: 1;
+        min-width: 0;
+        padding: 8px 12px;
+        border: 0;
+        background: transparent;
+        color: var(--text);
+        font: inherit;
+        font-size: 13px;
+      }
+
+      .link-input button {
+        flex: none;
+        padding-inline: 12px;
+        font-size: 13px;
+      }
+
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+
+      #finished-name {
+        margin-top: 12px;
+        overflow-wrap: anywhere;
+      }
+
+      #finished-dialog .actions {
+        flex-wrap: wrap;
+      }
+
+      #finished-dialog button {
+        border: 1px solid var(--divider);
+      }
+
       button svg {
         fill: none;
         stroke: currentColor;
@@ -541,6 +586,19 @@
           justify-content: center;
           gap: 12px;
         }
+        header {
+          flex-wrap: wrap;
+        }
+        .link-input {
+          order: -1;
+          width: 100%;
+          max-width: 384px;
+          margin-inline: calc((100% - min(384px, 100%)) / 2);
+        }
+        .link-input button {
+          flex: none;
+          min-height: 40px;
+        }
         header button,
         .skip {
           flex: 1 1 0;
@@ -708,6 +766,11 @@
         <span>Library</span>
       </button>
       <h1>localfiles<span>.stream</span></h1>
+      <form class="link-input" aria-label="Add media from a link">
+        <input type="url" id="media-link" placeholder="Paste a media link…" aria-label="Media link"
+          title="Direct audio or video link" required autocomplete="off" />
+        <button type="submit">Add link</button>
+      </form>
       <input type="file" accept="audio/*,video/*" multiple hidden />
       <button class="upload" hidden>
         <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
@@ -808,6 +871,16 @@
       </form>
     </dialog>
 
+    <dialog id="finished-dialog" aria-labelledby="finished-title" aria-describedby="finished-name">
+      <h2 id="finished-title" tabindex="-1" autofocus>Remove file?</h2>
+      <p id="finished-name"></p>
+      <form class="actions" method="dialog">
+        <button value="remove">Yes</button>
+        <button value="keep">No</button>
+        <button value="next">Yes, and play next</button>
+      </form>
+    </dialog>
+
     <template id="file-row">
       <li>
         <button class="file-entry file-title">
@@ -833,6 +906,10 @@
       const picker = $("input[type=file]");
       const toast = $(".toast");
       const prompt = $("dialog");
+      const finishedPrompt = $("#finished-dialog");
+      const linkForm = $(".link-input");
+      const linkInput = $("#media-link");
+      let finishedFile = null;
       const errorBanner = $(".error-banner");
       const logs = $(".logs");
       const output = $(".output");
@@ -1040,7 +1117,7 @@
       }
       $(".toast button").onclick = dismissToast;
       document.addEventListener("keydown", (event) => {
-        if (event.key !== "Escape" || prompt.open) return;
+        if (event.key !== "Escape" || prompt.open || finishedPrompt.open) return;
         if (!$(".scrim").hidden) setMenu(false);
         else dismissToast();
       });
@@ -1100,6 +1177,86 @@
         addFiles(entries);
       };
 
+      linkInput.oninput = () => linkInput.setCustomValidity("");
+      linkForm.onsubmit = async (event) => {
+        event.preventDefault();
+        const button = linkForm.querySelector("button");
+        if (button.disabled) return;
+        const url = new URL(linkInput.value.trim());
+        if (!["http:", "https:"].includes(url.protocol)) {
+          linkInput.setCustomValidity("Use an http or https media link.");
+          linkInput.reportValidity();
+          return;
+        }
+        button.disabled = true;
+        button.textContent = "Adding…";
+        linkInput.readOnly = true;
+        try {
+          const response = await fetch(url);
+          if (!response.ok) throw new Error(`Could not download this link (${response.status}).`);
+          if (Number(response.headers.get("content-length")) > maxFileSize)
+            throw new Error("This file exceeds the 1,000 MiB limit.");
+          const blob = await response.blob();
+          if (blob.size > maxFileSize) throw new Error("This file exceeds the 1,000 MiB limit.");
+          const path = new URL(response.url || url).pathname;
+          let name = path.split("/").filter(Boolean).at(-1) || "linked-media";
+          try { name = decodeURIComponent(name); } catch {}
+          if (!/^(audio|video)\//.test(blob.type) &&
+              !((!blob.type || blob.type === "application/octet-stream") &&
+                /\.(mp3|m4a|m4b|mp4|webm|ogg|oga|ogv|wav|flac|aac|opus|mov|avi|mkv)$/i.test(name)))
+            throw new Error("Use a direct audio or video file link, rather than a webpage.");
+          const file = new File([blob], name, { type: blob.type });
+          if (await addFiles([{ file }])) linkInput.value = "";
+        } catch (error) {
+          linkInput.readOnly = false;
+          linkInput.setCustomValidity(error instanceof TypeError
+            ? "Could not fetch this link. Check your connection and that the server allows downloads from this app."
+            : error.message);
+          linkInput.reportValidity();
+        } finally {
+          button.disabled = false;
+          button.textContent = "Add link";
+          linkInput.readOnly = false;
+        }
+      };
+
+      function adjacentFile(item, direction = 1) {
+        const queue = [...files.values()];
+        const index = queue.indexOf(item);
+        return index < 0 ? null : queue[index + direction] ?? null;
+      }
+
+      player.addEventListener("ended", () => {
+        if (!current || finishedPrompt.open) return;
+        stopSkipping();
+        finishedFile = current;
+        $("#finished-name").textContent = `${current.name} has finished. Remove it from this library?`;
+        const nextButton = finishedPrompt.querySelector('[value="next"]');
+        nextButton.disabled = !adjacentFile(current);
+        nextButton.title = nextButton.disabled ? "No next file in the library" : "";
+        finishedPrompt.showModal();
+      });
+      finishedPrompt.querySelector("form").onsubmit = async (event) => {
+        event.preventDefault();
+        const action = event.submitter?.value;
+        if (!action) return;
+        if (action === "keep") return finishedPrompt.close();
+        const item = finishedFile;
+        if (!item || item !== current) return finishedPrompt.close();
+        const next = action === "next" ? adjacentFile(item) : null;
+        for (const button of finishedPrompt.querySelectorAll("button")) button.disabled = true;
+        try {
+          if (await deleteFiles(item)) {
+            if (finishedPrompt.open) finishedPrompt.close();
+            if (next && !current && files.has(next.id)) playFile(next);
+          }
+        } finally {
+          for (const button of finishedPrompt.querySelectorAll("button")) button.disabled = false;
+          finishedPrompt.querySelector('[value="next"]').disabled = !adjacentFile(current);
+        }
+      };
+      finishedPrompt.onclose = () => { finishedFile = null; };
+
       let lastSave = 0;
       function syncPlayback({ type } = {}) {
         if (!current || !player.src) return;
@@ -1113,6 +1270,7 @@
           if (row) row.querySelector(".badge").hidden = true;
         }
         if (row) showProgress(row, current);
+        syncMediaSession();
         if (type === "durationchange" || (type === "timeupdate" && performance.now() - lastSave < 5000))
           return;
         const { id, progress, duration, interactedAt, isNew } = current;
@@ -1143,6 +1301,60 @@
         hold.label.textContent = "10";
         hold = null;
       }
+      function seekTo(position) {
+        if (!current || !Number.isFinite(player.duration) || !Number.isFinite(position)) return;
+        player.currentTime = Math.max(0, Math.min(player.duration, position));
+        if (player.currentTime === 0 || player.currentTime === player.duration) stopSkipping();
+        syncPlayback({ type: "seeked" });
+      }
+
+      function syncMediaSession() {
+        const session = navigator.mediaSession;
+        if (!session) return;
+        session.playbackState = !current ? "none" : player.paused ? "paused" : "playing";
+        if (!session.setPositionState) return;
+        if (current && Number.isFinite(player.duration) && player.duration > 0) {
+          session.setPositionState({
+            duration: player.duration,
+            playbackRate: player.playbackRate,
+            position: Math.max(0, Math.min(player.duration, player.currentTime)),
+          });
+        } else session.setPositionState();
+      }
+      player.addEventListener("ratechange", syncMediaSession);
+
+      if (navigator.mediaSession) {
+        const actions = {
+          play: () => {
+            if (current) playFile(current);
+          },
+          pause: () => player.pause(),
+          stop: () => {
+            player.pause();
+            syncPlayback();
+          },
+          seekbackward: ({ seekOffset = 10 }) => seekTo(player.currentTime - seekOffset),
+          seekforward: ({ seekOffset = 10 }) => seekTo(player.currentTime + seekOffset),
+          seekto: ({ seekTime }) => seekTo(seekTime),
+          previoustrack: () => {
+            const item = adjacentFile(current, -1);
+            if (item) playFile(item);
+          },
+          nexttrack: () => {
+            const item = adjacentFile(current);
+            if (item) playFile(item);
+          },
+        };
+        for (const [action, handler] of Object.entries(actions)) {
+          try {
+            navigator.mediaSession.setActionHandler(action, handler);
+          } catch (error) {
+            // Browsers expose different subsets of Media Session actions.
+            console.info(`Media control ${action} unavailable`, error.name);
+          }
+        }
+      }
+
       window.addEventListener("blur", stopSkipping);
       for (const button of document.querySelectorAll(".skip")) {
         const step = Number(button.dataset.skip);
@@ -1150,10 +1362,7 @@
         let lastSkip = -Infinity;
         let held = false;
         function skip(seconds) {
-          if (!Number.isFinite(player.duration)) return;
-          const target = Math.max(0, Math.min(player.duration, player.currentTime + seconds));
-          player.currentTime = target;
-          if (target === 0 || target === player.duration) stopSkipping();
+          seekTo(player.currentTime + seconds);
         }
         button.onclick = ({ detail, timeStamp }) => {
           if ((detail && held) || timeStamp - lastSkip < 50) return;
@@ -1187,6 +1396,7 @@
 
       function selectFile(item) {
         if (current === item) return;
+        if (finishedPrompt.open) finishedPrompt.close();
         stopSkipping();
         if (player.src) {
           syncPlayback();
@@ -1203,6 +1413,12 @@
           showTitle(heading, item);
           player.classList.toggle("audio", !!item.type?.startsWith("audio/"));
         }
+        if (navigator.mediaSession) {
+          navigator.mediaSession.metadata = item && "MediaMetadata" in window
+            ? new MediaMetadata({ title: item.name || "Unnamed file", artist: "localfiles.stream" })
+            : null;
+          syncMediaSession();
+        }
         layout();
       }
 
@@ -1211,6 +1427,7 @@
         return record?.blob ?? null;
       }
       async function playFile(item, blob) {
+        if (finishedPrompt.open) finishedPrompt.close();
         if (!$(".scrim").hidden) setMenu(false);
         selectFile(item);
         if (!player.src) {
@@ -1231,9 +1448,11 @@
         try {
           await write(["mediaFiles"], (store) => (item ? store.delete(item.id) : store.clear()));
           forgetFile(item);
+          return true;
         } catch (error) {
           console.error(error);
           alert("Could not remove files from the library.");
+          return false;
         }
       }
       function forgetFile(item) {
