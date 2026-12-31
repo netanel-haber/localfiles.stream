@@ -154,8 +154,9 @@
         display: grid;
         grid-template-columns: repeat(2, 1fr);
         flex: none;
-        background: #a3a8ff;
-        border-radius: 24px;
+        background: #303034;
+        box-shadow: inset 0 1px 0 #ffffff0f;
+        border-radius: 16px;
       }
 
       .add-controls svg {
@@ -163,7 +164,7 @@
         z-index: 1;
         inset: 0;
         margin: auto;
-        color: #c9ccff;
+        color: #a7adf3;
         pointer-events: none;
       }
 
@@ -172,17 +173,17 @@
         min-height: 48px;
         padding-inline: 24px;
         background: transparent;
-        color: #09091a;
+        color: var(--text);
         font-weight: 600;
         touch-action: manipulation;
       }
 
       .add-controls .upload {
-        border-radius: 24px 0 0 24px;
+        border-radius: 16px 0 0 16px;
       }
 
       .add-controls .link-toggle {
-        border-radius: 0 24px 24px 0;
+        border-radius: 0 16px 16px 0;
       }
 
       @media (hover: hover) {
@@ -192,7 +193,7 @@
       }
 
       .add-controls > button:is(:active, :focus-visible, [aria-expanded="true"]) {
-        background: #ffffff45;
+        background: #ffffff18;
       }
 
       .link-input {
@@ -233,11 +234,22 @@
       }
 
       #finished-dialog .actions {
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
       }
 
       #finished-dialog button {
-        border: 1px solid var(--divider);
+        background: #303034;
+        min-height: 52px;
+        border-radius: 14px;
+      }
+
+      #finished-dialog button:last-child {
+        grid-column: 1 / -1;
+      }
+
+      #finished-dialog button:is(:active, :focus-visible) {
+        background: #41414a;
       }
 
       button svg {
@@ -252,7 +264,8 @@
         stroke-width: 2.5;
       }
 
-      #files-toggle {
+      #files-toggle,
+      .audio-only {
         display: none;
       }
 
@@ -319,6 +332,15 @@
         text-align: left;
         line-height: 22px;
         color: #d6d6dd;
+      }
+
+      .file-name small {
+        display: block;
+        margin-bottom: 6px;
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 500;
+        letter-spacing: -0.01em;
       }
 
       .file-entry:is(:hover, :focus-visible),
@@ -429,6 +451,30 @@
         margin-top: 5px;
       }
 
+      #play-toggle {
+        place-items: center;
+        flex: none;
+        width: 76px;
+        height: 76px;
+        padding: 0;
+        border-radius: 50%;
+        color: #171724;
+        background: #bdc2ff;
+        box-shadow: inset 0 1px 0 #ffffff66, 0 2px 5px #0003;
+      }
+
+      #play-toggle svg {
+        fill: currentColor;
+        stroke-width: 1;
+      }
+
+      #play-toggle[aria-label="Play"] path:last-child,
+      #play-toggle[aria-label="Pause"] path:first-child,
+      #mute[aria-pressed="true"] path:nth-child(2),
+      #mute[aria-pressed="false"] path:last-child {
+        display: none;
+      }
+
       .skip:active {
         background: #37386c;
         color: white;
@@ -444,7 +490,7 @@
         border-radius: 8px;
       }
 
-      video.audio {
+      main.audio video {
         height: 56px;
         min-height: 56px;
         background: transparent;
@@ -452,7 +498,7 @@
 
       /* Blink keeps rotated sliders on the track even when a drag starts
          vertically. Otherwise the timeline can seek using the screen X. */
-      video.audio::-webkit-media-controls-timeline {
+      main.audio video::-webkit-media-controls-timeline {
         transform: rotate(0deg);
       }
 
@@ -462,7 +508,11 @@
       }
 
       .empty p {
-        margin: 8px 0 24px;
+        margin: 6px 0 0;
+      }
+
+      .empty img {
+        margin-bottom: 14px;
       }
 
       footer {
@@ -516,8 +566,8 @@
         background: var(--surface);
         color: var(--text);
         padding: 24px;
-        border: 1px solid #76767c;
-        border-radius: 12px;
+        border: 1px solid var(--divider);
+        border-radius: 22px;
         max-width: min(400px, calc(100% - 32px));
       }
 
@@ -601,16 +651,15 @@
           flex-direction: column-reverse;
         }
         header {
-          --side: max(0px, 50vw - 104px);
+          --side: max(0px, 50vw - 112px);
           display: grid;
-          grid-template-columns: 7fr 13fr;
+          grid-template-columns: 1fr 2fr;
           position: relative;
           z-index: 3;
           flex: none;
           min-height: 0;
           padding: 8px var(--side) calc(8px + env(safe-area-inset-bottom));
           gap: 8px;
-          font-size: 14px;
           background: transparent;
           border-bottom: 0;
         }
@@ -633,7 +682,7 @@
         }
         .link-input {
           position: absolute;
-          bottom: calc(100% + 11px);
+          bottom: calc(100% + 14px);
           inset-inline: max(var(--gutter), 50vw - 192px);
           width: auto;
           border-radius: 24px;
@@ -647,12 +696,14 @@
           border-color: #a9aeff;
         }
         .link-input input {
+          min-height: 52px;
           padding-left: 18px;
           font-size: 16px;
           outline: none;
         }
         .link-input button {
           color: #babdff;
+          min-height: 52px;
           padding-inline: 12px 18px;
           border-radius: 24px;
           font-weight: 600;
@@ -665,14 +716,24 @@
         }
         .remove,
         .toast button {
-          width: 48px;
+          width: 52px;
+          min-height: 52px;
+        }
+        .file-entry {
+          min-height: 56px;
+          align-content: center;
+        }
+        .remove {
+          margin-top: 2px;
         }
         .add-controls svg {
-          width: 24px;
-          height: 24px;
+          width: 22px;
+          height: 22px;
         }
+        #files-toggle,
         .add-controls > button {
           padding-inline: 4px;
+          min-height: 56px;
         }
         h1 {
           display: none;
@@ -680,9 +741,9 @@
         #files-toggle {
           position: relative;
           display: block;
-          padding-inline: 4px;
-          border-radius: 24px;
-          background: #2b2b30;
+          border-radius: 16px;
+          background: #242427;
+          box-shadow: inset 0 1px 0 #ffffff0e;
           font-weight: 600;
           touch-action: manipulation;
         }
@@ -747,25 +808,10 @@
         .player .file-title {
           min-height: 1lh;
           overflow: auto;
+          font-size: 20px;
         }
-        .empty p {
-          margin-bottom: 0;
-        }
-        video.audio {
-          max-width: 384px;
-          align-self: center;
-        }
-        video.audio::-webkit-media-controls-current-time-display,
-        video.audio::-webkit-media-controls-time-remaining-display {
-          order: -1;
-        }
-        video.audio::-webkit-media-controls-play-button {
-          min-width: 48px;
-          height: 48px;
-          background-size: 32px;
-        }
-        video.audio::-webkit-media-controls-timeline {
-          padding-inline: 8px;
+        .empty h2 {
+          font-size: 21px;
         }
         .skip-controls {
           gap: 12px;
@@ -777,6 +823,162 @@
           flex: 1;
           height: 64px;
           border-radius: 32px;
+        }
+
+        /* Audio uses the same media element as video, with a single transport row. */
+        main.audio {
+          grid-template-columns: minmax(0, 384px);
+          padding-inline: clamp(16px, 6vw, 28px);
+          padding-bottom: clamp(6px, 2.5dvh, 24px);
+        }
+        main.audio .audio-only {
+          display: grid;
+        }
+        main.audio video {
+          display: none;
+        }
+        main.audio .file-title {
+          margin: 0 auto;
+          text-align: center;
+          max-height: 40%;
+        }
+        .artwork {
+          flex: 1;
+          container-type: size;
+          place-items: center;
+          min-height: 0;
+        }
+        .record {
+          position: relative;
+          width: min(86cqh, 78cqw, 264px);
+          aspect-ratio: 1;
+          border-radius: 50%;
+          box-shadow: inset 0 0 0 1px #ffffff19, inset 0 0 0 5px #19191b, 0 8px 16px #0005;
+          background:
+            repeating-radial-gradient(circle, #0000 0 2px, #0003 2px 3px),
+            repeating-conic-gradient(from 32deg, #18181b, #36363a 40deg, #1b1b1d 75deg, #121213 142deg, #18181b 180deg);
+        }
+        .record::before,
+        .record::after {
+          content: "";
+          position: absolute;
+          border-radius: 50%;
+        }
+        .record::before {
+          inset: 31%;
+          background: #b6bafa;
+          box-shadow: 0 0 0 5px #121214, 0 0 0 6px #ffffff10;
+        }
+        .record::after {
+          inset: 48%;
+          background: #16161e;
+          box-shadow: inset 0 1px 2px #0008, 0 1px 0 #fff8;
+        }
+        .record svg {
+          position: absolute;
+          inset: 31%;
+          width: 38%;
+          fill: #272739;
+        }
+        .timeline {
+          flex: none;
+          grid-template-columns: 1fr auto;
+          color: var(--muted);
+          font-size: 12px;
+          font-variant-numeric: tabular-nums;
+          margin-top: clamp(6px, 2dvh, 18px);
+        }
+        #seek {
+          grid-column: 1 / -1;
+          appearance: none;
+          width: 100%;
+          margin: 0;
+          height: 52px;
+          background: linear-gradient(to right, #bdc2ff var(--position), #404045 var(--position)) center / 100% 5px no-repeat;
+          cursor: pointer;
+          touch-action: none;
+        }
+        #seek::-webkit-slider-thumb {
+          appearance: none;
+          width: 16px;
+          height: 16px;
+          border-radius: 50%;
+          background: #eeefff;
+        }
+        #seek:active::-webkit-slider-thumb {
+          box-shadow: 0 0 0 7px #bdc2ff38;
+        }
+        #seek::-moz-range-thumb {
+          border: 0;
+          background: #eeefff;
+        }
+        .timeline span {
+          margin-top: -10px;
+          pointer-events: none;
+        }
+        main.audio .skip-controls {
+          width: 100%;
+          gap: 0;
+          padding-top: clamp(4px, 1.5dvh, 16px);
+        }
+        main.audio .skip {
+          height: 76px;
+          background: transparent;
+          color: var(--text);
+        }
+        #rate,
+        #mute {
+          appearance: none;
+          background: transparent;
+          color: #b6b6c1;
+          border: 0;
+          border-radius: 12px;
+          font: inherit;
+          font-weight: 550;
+          text-align: center;
+          padding: 0;
+          width: 52px;
+          height: 64px;
+          place-items: center;
+          cursor: pointer;
+        }
+        @media (max-height: 470px) {
+          main.audio .artwork {
+            display: none;
+          }
+          main.audio .file-title {
+            margin-block: auto;
+            max-height: none;
+          }
+          .timeline {
+            margin-top: 0;
+          }
+          .empty img {
+            display: none;
+          }
+        }
+        @media (prefers-reduced-motion: no-preference) {
+          .record svg {
+            animation: turn 4s linear infinite paused;
+          }
+          main:has(#play-toggle[aria-label="Pause"]) .record svg {
+            animation-play-state: running;
+          }
+          @keyframes turn {
+            to { transform: rotate(1turn); }
+          }
+          .skip-controls button > * {
+            transition: transform 120ms ease-out;
+          }
+          .skip-controls button:active > * {
+            transform: scale(0.9);
+          }
+          .link-input:not([hidden]) {
+            animation: show-link 150ms ease-out;
+          }
+          @keyframes show-link {
+            from { opacity: 0; transform: translateY(5px); }
+          }
         }
         .toast:not([hidden]) {
           top: auto;
@@ -816,7 +1018,7 @@
   <body id="app">
     <header>
       <button id="files-toggle" aria-controls="files" aria-expanded="false">
-        <span>Library</span>
+        Library
       </button>
       <h1>localfiles<span>.stream</span></h1>
       <form id="link-input" class="link-input" aria-label="Add media from a link" hidden>
@@ -855,10 +1057,21 @@
       <main>
         <div class="player">
           <section class="empty">
+            <img src="/icon.svg" width="68" height="68" alt="" />
             <h2>No files yet</h2>
-            <p>Audio or video</p>
+            <p>Choose a file or paste a media link.</p>
           </section>
           <p hidden>No file selected</p>
+          <div class="artwork audio-only" aria-hidden="true">
+            <div class="record">
+              <svg viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-opacity=".45" />
+                <circle cx="50" cy="50" r="22" fill="none" stroke="#24243d" stroke-opacity=".18" />
+                <path d="M45 11q0-2 2-1l10 6q2 1 0 2l-10 6q-2 1-2-1Z" />
+                <path d="M38 80h24v2H38zm5 4h14v1H43z" />
+              </svg>
+            </div>
+          </div>
           <h2 class="file-title" hidden>
             <span class="file-name"></span>
             <span class="badge" aria-label="New, unplayed">New</span>
@@ -871,13 +1084,33 @@
             preload="auto"
             hidden
           ></video>
+          <div class="timeline audio-only">
+            <input type="range" id="seek" aria-label="Playback position" min="0" step="any" value="0" disabled />
+            <span id="elapsed"></span>
+            <span id="duration"></span>
+          </div>
         </div>
         <div class="skip-controls" hidden>
+          <select id="rate" class="audio-only" aria-label="Playback speed">
+            <option value="0.5">0.5×</option>
+            <option value="0.75">0.75×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.25">1.25×</option>
+            <option value="1.5">1.5×</option>
+            <option value="1.75">1.75×</option>
+            <option value="2">2×</option>
+          </select>
           <button class="skip" data-skip="-10" aria-label="Skip back 10 seconds" title="Skip back 10 seconds">
             <svg width="40" height="40" aria-hidden="true">
               <path id="skip-arrow" d="M15 8h5a14 14 0 1 1-12.12 7M20 3l-6 5 6 5" />
             </svg>
             <span>10</span>
+          </button>
+          <button class="audio-only" id="play-toggle" aria-label="Play">
+            <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M8 5.5Q8 2.5 11 4l17 10q3 2 0 4L11 28q-3 1.5-3-1.5Z" />
+              <path d="M7 6q0-2 2-2h2q2 0 2 2v20q0 2-2 2H9q-2 0-2-2ZM19 6q0-2 2-2h2q2 0 2 2v20q0 2-2 2h-2q-2 0-2-2Z" />
+            </svg>
           </button>
           <button
             class="skip"
@@ -889,6 +1122,13 @@
               <use href="#skip-arrow" transform="translate(40 0) scale(-1 1)" />
             </svg>
             <span>10</span>
+          </button>
+          <button class="audio-only" id="mute" aria-label="Mute" aria-pressed="false">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 9h4l5-4v14l-5-4H3Z" />
+              <path d="M16 9q3 3 0 6m3-9q6 6 0 12" />
+              <path d="m16 10 5 5m0-5-5 5" />
+            </svg>
           </button>
         </div>
       </main>
@@ -949,8 +1189,15 @@
       // Start the share check and open IndexedDB while reading the library.
       const sharedQueue = read("sharedFiles", (store) => store.getAll());
       const $ = (selector) => document.querySelector(selector);
+      const main = $("main");
       const player = $("#media-player");
       const heading = $(".player .file-title");
+      const playToggle = $("#play-toggle");
+      const seek = $("#seek");
+      const mute = $("#mute");
+      const rate = $("#rate");
+      const elapsedLabel = $("#elapsed");
+      const durationLabel = $("#duration");
       const list = $(".library ul");
       const sidebar = $("#files");
       const menu = $("#files-toggle");
@@ -1104,7 +1351,20 @@
         row.style.setProperty("--played", `${percent}%`);
       }
       function showTitle(title, item) {
-        title.querySelector(".file-name").textContent = item.name || "Unnamed file";
+        const label = title.querySelector(".file-name");
+        const name = item.name || "Unnamed file";
+        label.textContent = name;
+        if (title === heading) {
+          // Keep the exact filename in the library. Give "Series - Episode" titles two levels.
+          label.title = name;
+          const stem = name.replace(/\.[a-z0-9]{2,5}$/i, "") || name;
+          const parts = stem.split(/\s+[-–—]\s+/);
+          if (parts.length > 1) {
+            const series = document.createElement("small");
+            series.textContent = parts.shift();
+            label.replaceChildren(series, parts.join(" – "));
+          } else label.textContent = stem;
+        }
         title.querySelector(".badge").hidden = !item.isNew;
       }
 
@@ -1143,8 +1403,8 @@
         stopSkipping();
         if (!open && !$(".scrim").hidden) menu.focus();
         menu.setAttribute("aria-expanded", open);
-        menu.querySelector("span").textContent = open ? "Close" : "Library";
-        $("main").inert = open;
+        menu.textContent = open ? "Close" : "Library";
+        main.inert = open;
         $(".scrim").hidden = !open;
         layout();
         if (open) sidebar.scrollTop = 0;
@@ -1223,7 +1483,7 @@
         return true;
       }
 
-      for (const button of document.querySelectorAll(".upload")) button.onclick = () => picker.click();
+      $(".upload").onclick = () => picker.click();
       picker.onchange = () => {
         const entries = Array.from(picker.files, (file) => ({ file }));
         picker.value = "";
@@ -1299,7 +1559,7 @@
         if (!current || finishedPrompt.open) return;
         stopSkipping();
         finishedFile = current;
-        $("#finished-name").textContent = `${current.name} has finished. Remove it from this library?`;
+        $("#finished-name").textContent = current.name;
         const nextButton = finishedPrompt.querySelector('[value="next"]');
         nextButton.disabled = !adjacentFile(current);
         nextButton.title = nextButton.disabled ? "No next file in the library" : "";
@@ -1326,9 +1586,47 @@
       };
       finishedPrompt.onclose = () => { finishedFile = null; };
 
+      function timeLabel(seconds) {
+        const total = Math.floor(seconds);
+        const minutes = Math.floor(total / 60);
+        const pad = (value) => String(value).padStart(2, "0");
+        const hours = Math.floor(minutes / 60);
+        return (hours ? hours + ":" + pad(minutes % 60) : minutes) + ":" + pad(total % 60);
+      }
+
+      function updateAudioControls() {
+        const duration = Number.isFinite(player.duration) ? player.duration : 0;
+        const position = Math.min(player.currentTime, duration);
+        playToggle.setAttribute("aria-label", player.paused ? "Play" : "Pause");
+        seek.disabled = !duration;
+        seek.max = duration;
+        seek.value = position;
+        seek.style.setProperty("--position", duration ? `${100 * position / duration}%` : "0%");
+        const elapsed = timeLabel(position);
+        const length = duration ? timeLabel(duration) : "–:––";
+        if (elapsedLabel.textContent !== elapsed || durationLabel.textContent !== length) {
+          seek.setAttribute("aria-valuetext", `${elapsed} of ${length}`);
+          elapsedLabel.textContent = elapsed;
+          durationLabel.textContent = length;
+        }
+      }
+      playToggle.onclick = () => {
+        if (player.paused) playFile(current);
+        else player.pause();
+      };
+      seek.oninput = () => {
+        player.currentTime = seek.valueAsNumber;
+        updateAudioControls();
+      };
+      rate.onchange = () => { player.playbackRate = Number(rate.value); };
+      player.onratechange = () => { rate.value = player.playbackRate; };
+      mute.onclick = () => { player.muted = !player.muted; };
+      player.onvolumechange = () => mute.setAttribute("aria-pressed", player.muted);
+
       let lastSave = 0;
       function syncPlayback({ type } = {}) {
         if (!current || !player.src) return;
+        if (main.classList.contains("audio")) updateAudioControls();
         if (Number.isFinite(player.duration)) current.duration = player.duration;
         if (player.readyState && type !== "durationchange") current.progress = player.currentTime;
         const row = rows.get(current.id);
@@ -1477,10 +1775,10 @@
         if (item && checkpoint && checkpoint.id !== item.id) saveLibrary();
         rows.get(current?.id)?.setAttribute("aria-current", "false");
         current = item;
+        main.classList.toggle("audio", !!item?.type?.startsWith("audio/"));
         if (item) {
           rows.get(item.id)?.setAttribute("aria-current", "true");
           showTitle(heading, item);
-          player.classList.toggle("audio", !!item.type?.startsWith("audio/"));
         }
         if (navigator.mediaSession) {
           navigator.mediaSession.metadata = item && "MediaMetadata" in window
@@ -1504,9 +1802,10 @@
           if (blob === undefined) blob = await readBlob(item);
           if (current !== item || player.src) return;
           if (!blob && !item.data) return forgetFile(item);
-          if (blob?.type.startsWith("audio/")) player.classList.add("audio");
+          if (blob?.type.startsWith("audio/")) main.classList.add("audio");
           player.src = blob ? URL.createObjectURL(blob) : item.data;
           player.currentTime = item.progress;
+          updateAudioControls();
         }
         player.play().catch((error) => {
           if (error.name !== "AbortError") console.warn("Playback", error);

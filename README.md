@@ -10,6 +10,7 @@ A minimalistic, offline-first PWA for playing local audio and video files that r
 - Offline-first: Works without internet connection
 - PWA: Installable on your device
 - On phones, tap **Library** to browse saved media, **Files** to choose local files, or **Links** to import from a URL.
+- For audio on phones, drag the timeline to seek, hold either 10-second button for larger jumps, or tap **1×** to change speed. Video and desktop playback use the browser's own controls.
 - Choose **Links**, paste a direct audio or video URL, then tap **Add link** to save the file offline (up to 1,000 MiB). The source server must allow cross-origin downloads.
 - When playback finishes, choose **Yes**, **No**, or **Yes, and play next** to remove the file from the library. No answer is preselected. Next follows library addition order and is unavailable at the end.
 - Supported headphone and system media controls: play/pause, stop (keeps your place), seek backward/forward (10 seconds by default), and previous/next file. Lock-screen controls show the file name and playback position. Available actions depend on your browser and device.
@@ -35,7 +36,7 @@ A minimalistic, offline-first PWA for playing local audio and video files that r
 - Sidebar file titles should wrap to show the full name. Prefer normal whitespace wrapping and use `overflow-wrap: break-word` only as fallback.
 - The currently playing file should be visibly highlighted in the sidebar.
 - On phones the app bar and playback controls sit at the bottom. The library opens with the current file closest to the bar and recent additions above it.
-- Show the current file title in the main player area as well.
+- Show the current file title in the main player area. The player separates “Series - Episode” titles and hides the extension. The library keeps the original filename.
 - Keep red progress underlines in the sidebar only. The player already has a seek bar.
 - Files can show a `New` badge.
 - Uploading a file should not by itself clear `New`.
