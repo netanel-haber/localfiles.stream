@@ -149,16 +149,41 @@
         outline-offset: 2px;
       }
 
-      .upload {
+      .upload,
+      .link-toggle {
         background: #858bff;
         color: #09091a;
         font-weight: 600;
         padding-inline: 20px;
       }
 
-      .upload:is(:hover, :focus-visible) {
+      :is(.upload, .link-toggle):is(:hover, :focus-visible) {
         background: #a9aeff;
         color: #080809;
+      }
+
+      .add-controls {
+        display: flex;
+        flex: none;
+      }
+
+      .add-controls > button {
+        min-height: 48px;
+        padding-inline: 16px;
+        touch-action: manipulation;
+      }
+
+      .add-controls > :first-child {
+        border-radius: 8px 0 0 8px;
+      }
+
+      .add-controls > :last-child {
+        border-left: 1px solid #09091a40;
+        border-radius: 0 8px 8px 0;
+      }
+
+      .link-toggle[aria-expanded="true"] {
+        background: #a9aeff;
       }
 
       .link-input {
@@ -220,7 +245,6 @@
 
       #files-toggle[aria-expanded="true"] path:first-child,
       #files-toggle[aria-expanded="false"] path:last-child,
-      header .upload svg,
       #files-toggle {
         display: none;
       }
@@ -434,11 +458,6 @@
         margin: 8px 0 24px;
       }
 
-      .empty .upload {
-        min-height: 44px;
-        padding-inline: 24px;
-      }
-
       footer {
         flex-shrink: 0;
         justify-content: center;
@@ -614,12 +633,23 @@
         .toast button {
           width: 48px;
         }
-        h1,
-        .empty .upload {
-          display: none;
+        .add-controls {
+          flex: 0 1 224px;
+          min-width: 176px;
         }
-        header .upload svg {
-          display: block;
+        .add-controls > button {
+          flex: 1;
+          max-width: none;
+          padding-inline: 12px;
+        }
+        .add-controls > :first-child {
+          border-radius: 32px 0 0 32px;
+        }
+        .add-controls > :last-child {
+          border-radius: 0 32px 32px 0;
+        }
+        h1 {
+          display: none;
         }
         #files-toggle,
         header .upload {
@@ -766,18 +796,16 @@
         <span>Library</span>
       </button>
       <h1>localfiles<span>.stream</span></h1>
-      <form class="link-input" aria-label="Add media from a link">
+      <form id="link-input" class="link-input" aria-label="Add media from a link" hidden>
         <input type="url" id="media-link" placeholder="Paste a media link…" aria-label="Media link"
           title="Direct audio or video link" required autocomplete="off" />
         <button type="submit">Add link</button>
       </form>
       <input type="file" accept="audio/*,video/*" multiple hidden />
-      <button class="upload" hidden>
-        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M5 12h14M12 5v14" />
-        </svg>
-        Add files
-      </button>
+      <div class="add-controls" role="group" aria-label="Add media">
+        <button class="upload">Add files</button>
+        <button class="link-toggle" aria-controls="link-input" aria-expanded="false">Links</button>
+      </div>
     </header>
 
     <section class="error-banner" role="alert" hidden>
@@ -803,7 +831,6 @@
           <section class="empty">
             <h2>No files yet</h2>
             <p>Audio or video</p>
-            <button class="upload">Add files</button>
           </section>
           <p hidden>No file selected</p>
           <h2 class="file-title" hidden>
@@ -909,6 +936,7 @@
       const finishedPrompt = $("#finished-dialog");
       const linkForm = $(".link-input");
       const linkInput = $("#media-link");
+      const linkToggle = $(".link-toggle");
       let finishedFile = null;
       const errorBanner = $(".error-banner");
       const logs = $(".logs");
@@ -1074,7 +1102,6 @@
         sidebar.inert = narrow.matches && !open;
         const parent = sidebar.hidden ? document.body : sidebar;
         if (footer.parentElement !== parent) parent.append(footer);
-        $("header .upload").hidden = sidebar.hidden;
         list.hidden = empty;
         $(".library .danger").hidden = empty;
         for (const node of document.querySelectorAll(".empty, .no-files")) node.hidden = !empty;
@@ -1177,6 +1204,19 @@
         addFiles(entries);
       };
 
+      function setLinkInput(open) {
+        const hadFocus = linkForm.contains(document.activeElement);
+        linkForm.hidden = !open;
+        linkToggle.setAttribute("aria-expanded", open);
+        if (open) linkInput.focus();
+        else if (hadFocus) linkToggle.focus();
+      }
+      linkToggle.onclick = () => setLinkInput(linkForm.hidden);
+      linkForm.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape") return;
+        event.stopPropagation();
+        setLinkInput(false);
+      });
       linkInput.oninput = () => linkInput.setCustomValidity("");
       linkForm.onsubmit = async (event) => {
         event.preventDefault();
@@ -1206,7 +1246,10 @@
                 /\.(mp3|m4a|m4b|mp4|webm|ogg|oga|ogv|wav|flac|aac|opus|mov|avi|mkv)$/i.test(name)))
             throw new Error("Use a direct audio or video file link, rather than a webpage.");
           const file = new File([blob], name, { type: blob.type });
-          if (await addFiles([{ file }])) linkInput.value = "";
+          if (await addFiles([{ file }])) {
+            linkInput.value = "";
+            setLinkInput(false);
+          }
         } catch (error) {
           linkInput.readOnly = false;
           linkInput.setCustomValidity(error instanceof TypeError
