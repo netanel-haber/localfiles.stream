@@ -20,6 +20,7 @@ A minimalistic, offline-first PWA for playing local audio and video files that r
 - [Vite](https://v5.vite.dev/) - Frontend build tool
 - [Vite PWA](https://vite-pwa-org.netlify.app/) - PWA plugin for Vite
 - [Inter 4.1](https://github.com/rsms/inter/releases/tag/v4.1) - Self-hosted variable font, distributed under the [SIL Open Font License 1.1](public/fonts/Inter-LICENSE.txt)
+- The mobile audio player animates an adaptation of [Turntable by ben](https://openclipart.org/detail/18971/turntable-by-ben), released into the [public domain under CC0](https://openclipart.org/share).
 
 <details>
 <summary>Agents</summary>

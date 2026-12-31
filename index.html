@@ -892,37 +892,13 @@
           place-items: center;
           min-height: 0;
         }
-        .record {
-          position: relative;
-          width: min(86cqh, 78cqw, 264px);
-          aspect-ratio: 1;
-          border-radius: 50%;
-          box-shadow: inset 0 0 0 1px #ffffff19, inset 0 0 0 5px #19191b, 0 8px 16px #0005;
-          background:
-            repeating-radial-gradient(circle, #0000 0 2px, #0003 2px 3px),
-            repeating-conic-gradient(from 32deg, #18181b, #36363a 40deg, #1b1b1d 75deg, #121213 142deg, #18181b 180deg);
+        .turntable {
+          width: min(124cqh, 94cqw, 340px);
+          overflow: visible;
+          pointer-events: none;
         }
-        .record::before,
-        .record::after {
-          content: "";
-          position: absolute;
-          border-radius: 50%;
-        }
-        .record::before {
-          inset: 31%;
-          background: #b6bafa;
-          box-shadow: 0 0 0 5px #121214, 0 0 0 6px #ffffff10;
-        }
-        .record::after {
-          inset: 48%;
-          background: #16161e;
-          box-shadow: inset 0 1px 2px #0008, 0 1px 0 #fff8;
-        }
-        .record svg {
-          position: absolute;
-          inset: 31%;
-          width: 38%;
-          fill: #272739;
+        .turntable.spinning .power-light {
+          fill: #ff8056;
         }
         .timeline {
           flex: none;
@@ -1013,11 +989,18 @@
           }
         }
         @media (prefers-reduced-motion: no-preference) {
-          .record svg {
-            animation: turn 4s linear infinite paused;
+          .vinyl {
+            animation: turn 1.8s linear infinite paused;
           }
-          main:has(#play-toggle[aria-label="Pause"]) .record svg {
+          .spinning .vinyl {
             animation-play-state: running;
+          }
+          .tonearm {
+            transform: rotate(var(--angle, -26deg));
+            transition: transform 540ms cubic-bezier(.3, .1, .2, 1);
+          }
+          .pitch-slider {
+            transition: transform 200ms ease-out;
           }
           @keyframes turn {
             to { transform: rotate(1turn); }
@@ -1114,14 +1097,108 @@
           </section>
           <p hidden>No file selected</p>
           <div class="artwork audio-only" aria-hidden="true">
-            <div class="record">
-              <svg viewBox="0 0 100 100">
-                <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-opacity=".45" />
-                <circle cx="50" cy="50" r="22" fill="none" stroke="#24243d" stroke-opacity=".18" />
-                <path d="M45 11q0-2 2-1l10 6q2 1 0 2l-10 6q-2 1-2-1Z" />
-                <path d="M38 80h24v2H38zm5 4h14v1H43z" />
-              </svg>
-            </div>
+            <!-- Adapted from ben's public-domain Turntable, https://openclipart.org/detail/18971/turntable-by-ben -->
+            <svg class="turntable" viewBox="420 555 884 650">
+              <defs>
+                <linearGradient id="deck" x2=".6" y2="1">
+                  <stop stop-color="#767781"/>
+                  <stop offset=".4" stop-color="#c3c4cc"/>
+                  <stop offset=".76" stop-color="#8d8f99"/>
+                  <stop offset="1" stop-color="#61636f"/>
+                </linearGradient>
+                <linearGradient id="chassis" x2=".98" y2="-.17">
+                  <stop stop-color="#202126"/>
+                  <stop offset=".13" stop-color="#37383f"/>
+                  <stop offset=".18" stop-color="#565762"/>
+                  <stop offset=".32" stop-color="#34343c"/>
+                  <stop offset="1" stop-color="#23242b"/>
+                </linearGradient>
+                <linearGradient id="chrome">
+                  <stop stop-color="#484952"/>
+                  <stop offset=".18" stop-color="#f7f7ff"/>
+                  <stop offset=".42" stop-color="#90929e"/>
+                  <stop offset=".65" stop-color="#525361"/>
+                  <stop offset=".88" stop-color="#cdcdd5"/>
+                  <stop offset="1" stop-color="#55565e"/>
+                </linearGradient>
+                <radialGradient id="reflection" gradientTransform="rotate(-36 .5 .5) translate(0 .37) scale(1 .26)">
+                  <stop stop-color="#71717c"/>
+                  <stop offset="1" stop-color="#14141a"/>
+                </radialGradient>
+                <radialGradient id="grooves" r="1.6%" spreadMethod="repeat">
+                  <stop stop-opacity=".32"/>
+                  <stop offset=".5" stop-color="#a7a9c9" stop-opacity=".09"/>
+                  <stop offset="1" stop-opacity=".32"/>
+                </radialGradient>
+                <path id="arm-tube" d="M1042 665C988 743 1058 778 997 817L945 854"/>
+              </defs>
+
+              <!-- Chassis, feet and pitch control -->
+              <g fill="url(#chassis)" stroke="#09090c" stroke-width="4">
+                <ellipse cx="600" cy="1144" rx="46" ry="35"/>
+                <ellipse cx="1211" cy="1031" rx="46" ry="35"/>
+                <path d="M445 752Q438 700 464 697L1101 599 1285 959Q1289 1014 1260 1025L601 1145Q560 1155 555 1140Z"/>
+              </g>
+              <path fill="url(#deck)" stroke="#c6c7d0" stroke-width="3"
+                d="m451.74 743.36 99.78 337.74c2.1 7.1 20.34 10.2 41.22 4.6 198.18-32.1 467.26-81.9 665.46-113.93 14.6-1.74 26.1-9.23 19.7-29.03l-177.1-343.79-635.17 97.32c-25.3 4.53-23.45 20.73-13.89 47.09z"/>
+              <path fill="#36363f" d="m1105.5 773.85 51.1-7.45 75 144.7-52.7 10.72Z"/>
+              <path stroke="#111117" stroke-width="8" d="m1137 782 63 125"/>
+              <path stroke="#c9cad7" stroke-dasharray="2 10" stroke-width="8" d="m1127 784 62 123"/>
+              <path class="pitch-slider" fill="url(#chrome)" stroke="#18181c" stroke-width="3" d="m1147 837 43-7 9 19-43 7Z"/>
+              <path fill="#24252c" d="m566 1047 65-11 8 26-65 11Zm86 4 23-4 3 9-23 4Zm36-6 22-4 3 9-22 4Z"/>
+              <path fill="url(#chrome)" stroke="#303138" stroke-width="3" d="M572 990a24 16 0 0 1 48 0v22a24 16 0 0 1-48 0Z"/>
+              <ellipse cx="596" cy="990" rx="24" ry="16" fill="#292a31" stroke="#d8d9e0" stroke-width="3"/>
+              <ellipse class="power-light" cx="581" cy="1056" rx="7" ry="5" fill="#774236"/>
+
+              <!-- Rotate in the plane of the platter. The light and spindle stay fixed. -->
+              <g transform="translate(776 820) scale(1 .7)">
+                <circle cy="30" r="268" fill="#232329" stroke="#555660" stroke-width="7"/>
+                <circle cy="23" r="260" fill="url(#chrome)"/>
+                <circle cy="14" r="255" stroke="#23242b" stroke-width="13" stroke-dasharray="6 5"/>
+                <circle r="255" fill="#08080b" stroke="#d3d4da" stroke-width="3"/>
+                <circle r="244" fill="url(#reflection)" stroke="#32323a" stroke-width="3"/>
+                <circle r="232" fill="url(#grooves)"/>
+                <g fill="none" stroke="#07080c" stroke-width="5" opacity=".65">
+                  <circle r="201"/><circle r="156"/><circle r="123"/>
+                </g>
+                <circle r="96" fill="#101014" stroke="#50505a" stroke-width="2"/>
+                <g class="vinyl">
+                  <path fill="none" stroke="#cacbec" stroke-opacity=".33" stroke-width="3"
+                    d="M-229 0a229 229 0 0 1 45-136M208 84a224 224 0 0 1-50 75M-89 0a89 89 0 0 1 178 0"/>
+                  <circle r="81" fill="#b6bafa"/>
+                  <circle cx="25" cy="-34" r="25" fill="#fff3d6"/>
+                  <path fill="#6262ab" d="M-81 0Q-45-48 0-18T81 0A81 81 0 0 1-81 0"/>
+                  <path fill="#363668" d="M-79 18C-16 47 8-36 81 0A81 81 0 0 1-79 18"/>
+                  <path fill="#d8dafc" d="M-30 42h60v5h-60zm10 11h40v4h-40z"/>
+                  <circle r="75" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2"/>
+                </g>
+                <circle r="13" fill="#191925"/>
+                <path fill="url(#chrome)" d="M-8 0v-21a8 8 0 0 1 16 0V0A8 8 0 0 1-8 0"/>
+              </g>
+
+              <!-- Pivot and S-shaped tonearm in the same perspective as the record -->
+              <ellipse cx="1042" cy="700" rx="87" ry="56" fill="url(#chrome)" stroke="#393942" stroke-width="6"/>
+              <ellipse cx="1042" cy="691" rx="68" ry="44" fill="#27272f" stroke="#111116" stroke-width="5"/>
+              <g transform="translate(1042 665) scale(1 .7)">
+                <g class="tonearm">
+                  <g transform="scale(1 1.42857) translate(-1042 -665)">
+                    <path fill="#24242b" stroke="#121217" stroke-width="5" d="m1013 655 40-74q22-22 55 9l-29 74Z"/>
+                    <path stroke="#c9cad2" stroke-width="6" d="M1042 605q26-18 57 7"/>
+                    <use href="#arm-tube" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="24" y="18"/>
+                    <use href="#arm-tube" fill="none" stroke="#1a1a20" stroke-width="22"/>
+                    <use href="#arm-tube" fill="none" stroke="#a6a7b5" stroke-width="16"/>
+                    <use href="#arm-tube" fill="none" stroke="#fff" stroke-width="6" x="-3" y="-2"/>
+                    <ellipse cx="907" cy="912" rx="31" ry="8" fill="#000" opacity=".27"/>
+                    <path fill="#15151c" d="m880 875 60-43 22 15v14l-58 44-24-17Z"/>
+                    <path fill="#ff865f" d="m884 886 12 9 13-8v13l-13 9-12-9Z"/>
+                    <path fill="#dddfe9" d="m880 875 25 18 22-17 1-6 31-22-17-11-32 20-8 1Z"/>
+                    <path stroke="#323239" stroke-width="9" stroke-linecap="round" d="m915 867 9-6m11-8 8-6"/>
+                  </g>
+                </g>
+              </g>
+              <ellipse cx="1042" cy="665" rx="38" ry="30" fill="url(#chrome)" stroke="#27272e" stroke-width="4"/>
+              <ellipse cx="1042" cy="652" rx="34" ry="22" fill="#24242c" stroke="#dddfe8" stroke-width="3"/>
+            </svg>
           </div>
           <h2 class="file-title" hidden>
             <span class="file-name"></span>
@@ -1239,6 +1316,9 @@
       const main = $("main");
       const player = $("#media-player");
       const heading = $(".player .file-title");
+      const turntable = $(".turntable");
+      const tonearm = $(".tonearm");
+      const vinyl = $(".vinyl");
       const playToggle = $("#play-toggle");
       const seek = $("#seek");
       const rate = $("#rate");
@@ -1644,11 +1724,15 @@
       function updateAudioControls() {
         const duration = Number.isFinite(player.duration) ? player.duration : 0;
         const position = Math.min(player.currentTime, duration);
+        const progress = duration ? position / duration : 0;
         playToggle.setAttribute("aria-label", player.paused ? "Play" : "Pause");
         seek.disabled = !duration;
         seek.max = duration;
         seek.value = position;
-        seek.style.setProperty("--position", duration ? `${100 * position / duration}%` : "0%");
+        seek.style.setProperty("--position", `${100 * progress}%`);
+        // The stylus crosses the playable grooves from -9° to 11° around the arm pivot.
+        const parked = player.ended || (player.paused && !position);
+        tonearm.style.setProperty("--angle", parked ? "-26deg" : `${-9 + 20 * progress}deg`);
         const elapsed = timeLabel(position);
         const length = duration ? timeLabel(duration) : "–:––";
         if (elapsedLabel.textContent !== elapsed || durationLabel.textContent !== length) {
@@ -1666,7 +1750,19 @@
         updateAudioControls();
       };
       rate.onchange = () => { player.playbackRate = Number(rate.value); };
-      player.onratechange = () => { rate.value = player.playbackRate; };
+      function syncRecordSpeed() {
+        vinyl.getAnimations()[0]?.updatePlaybackRate(player.playbackRate);
+      }
+      vinyl.onanimationstart = syncRecordSpeed;
+      player.onratechange = () => {
+        rate.value = player.playbackRate;
+        syncRecordSpeed();
+        const offset = 25 * Math.log2(Math.max(.5, Math.min(2, player.playbackRate)));
+        $(".pitch-slider").style.transform = `translate(${offset}px, ${2 * offset}px)`;
+      };
+      for (const event of ["playing", "pause", "waiting", "ended", "emptied"]) {
+        player.addEventListener(event, () => turntable.classList.toggle("spinning", event === "playing"));
+      }
 
       let lastSave = 0;
       function syncPlayback({ type } = {}) {
