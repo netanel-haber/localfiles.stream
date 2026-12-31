@@ -76,7 +76,7 @@
       footer,
       footer nav,
       footer a,
-      .toast:not([hidden]),
+      .toast,
       .skip-controls,
       .actions,
       .logs,
@@ -149,16 +149,51 @@
         outline-offset: 2px;
       }
 
-      .upload {
-        background: #858bff;
-        color: #09091a;
-        font-weight: 600;
-        padding-inline: 20px;
+      .add-controls {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        flex: none;
+        background: #303034;
+        box-shadow: inset 0 1px 0 #ffffff0f;
+        border-radius: 16px;
       }
 
-      .upload:is(:hover, :focus-visible) {
-        background: #a9aeff;
-        color: #080809;
+      .add-controls svg {
+        position: absolute;
+        z-index: 1;
+        inset: 0;
+        margin: auto;
+        color: #a7adf3;
+        pointer-events: none;
+      }
+
+      .add-controls > button {
+        position: relative;
+        min-height: 48px;
+        padding-inline: 24px;
+        background: transparent;
+        color: var(--text);
+        font-weight: 600;
+        touch-action: manipulation;
+      }
+
+      .add-controls :where(.upload) {
+        border-radius: 16px 0 0 16px;
+      }
+
+      .add-controls :where(.link-toggle) {
+        border-radius: 0 16px 16px 0;
+      }
+
+      @media (hover: hover) and (min-width: 768px) {
+        .add-controls > button:hover {
+          background: #ffffff26;
+        }
+      }
+
+      .add-controls > button:is(:active, :focus-visible, [aria-expanded="true"]) {
+        background: #ffffff18;
       }
 
       .link-input {
@@ -199,11 +234,22 @@
       }
 
       #finished-dialog .actions {
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
       }
 
       #finished-dialog button {
-        border: 1px solid var(--divider);
+        background: #303034;
+        min-height: 52px;
+        border-radius: 14px;
+      }
+
+      #finished-dialog button:last-child {
+        grid-column: 1 / -1;
+      }
+
+      #finished-dialog button:is(:active, :focus-visible) {
+        background: #41414a;
       }
 
       button svg {
@@ -215,13 +261,11 @@
       }
 
       .skip svg {
-        stroke-width: 2.5;
+        stroke-width: 2.1;
       }
 
-      #files-toggle[aria-expanded="true"] path:first-child,
-      #files-toggle[aria-expanded="false"] path:last-child,
-      header .upload svg,
-      #files-toggle {
+      #files-toggle,
+      .audio-only {
         display: none;
       }
 
@@ -288,6 +332,15 @@
         text-align: left;
         line-height: 22px;
         color: #d6d6dd;
+      }
+
+      .file-name small {
+        display: block;
+        margin-bottom: 6px;
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 500;
+        letter-spacing: -0.01em;
       }
 
       .file-entry:is(:hover, :focus-visible),
@@ -398,6 +451,27 @@
         margin-top: 5px;
       }
 
+      #play-toggle {
+        place-items: center;
+        flex: none;
+        width: 92px;
+        height: 92px;
+        padding: 0;
+        border-radius: 50%;
+        color: #171724;
+        background: #bdc2ff;
+      }
+
+      #play-toggle svg {
+        fill: currentColor;
+        stroke-width: 1;
+      }
+
+      #play-toggle[aria-label="Play"] path:last-child,
+      #play-toggle[aria-label="Pause"] path:first-child {
+        display: none;
+      }
+
       .skip:active {
         background: #37386c;
         color: white;
@@ -413,7 +487,7 @@
         border-radius: 8px;
       }
 
-      video.audio {
+      main.audio video {
         height: 56px;
         min-height: 56px;
         background: transparent;
@@ -421,7 +495,7 @@
 
       /* Blink keeps rotated sliders on the track even when a drag starts
          vertically. Otherwise the timeline can seek using the screen X. */
-      video.audio::-webkit-media-controls-timeline {
+      main.audio video::-webkit-media-controls-timeline {
         transform: rotate(0deg);
       }
 
@@ -431,12 +505,11 @@
       }
 
       .empty p {
-        margin: 8px 0 24px;
+        margin: 6px 0 0;
       }
 
-      .empty .upload {
-        min-height: 44px;
-        padding-inline: 24px;
+      .empty img {
+        margin-bottom: 14px;
       }
 
       footer {
@@ -490,8 +563,8 @@
         background: var(--surface);
         color: var(--text);
         padding: 24px;
-        border: 1px solid #76767c;
-        border-radius: 12px;
+        border: 1px solid var(--divider);
+        border-radius: 22px;
         max-width: min(400px, calc(100% - 32px));
       }
 
@@ -499,26 +572,41 @@
         background: #000b;
       }
 
-      .toast:not([hidden]) {
+      .toast {
         position: absolute;
-        top: 16px;
+        top: max(12px, env(safe-area-inset-top));
         left: 50%;
         transform: translateX(-50%);
-        gap: 12px;
+        gap: 8px;
         width: max-content;
         max-width: calc(100% - 32px);
-        padding: 4px 4px 4px 16px;
-        border: 1px solid #515159;
-        border-radius: 12px;
-        background: #29292d;
-        box-shadow: 0 4px 18px #0005;
+        padding-left: 16px;
+        border-radius: 24px;
+        background: #303034;
+        box-shadow: inset 0 1px 0 #ffffff12, 0 4px 14px #0004;
+        font-size: 14px;
+        font-weight: 550;
       }
 
       .toast button {
-        width: 44px;
-        height: 44px;
+        width: 48px;
+        height: 48px;
         padding: 0;
+        border-radius: 50%;
+        color: var(--muted);
         font-size: 22px;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        .toast {
+          transition: opacity 160ms, display 160ms allow-discrete;
+        }
+        .toast[hidden] {
+          opacity: 0;
+        }
+        @starting-style {
+          .toast { opacity: 0; }
+        }
       }
 
       .actions {
@@ -575,68 +663,130 @@
           flex-direction: column-reverse;
         }
         header {
+          --side: max(0px, 50vw - 134px);
+          --files-width: 80px;
+          display: grid;
+          grid-template-columns: 1fr var(--files-width) 1fr;
+          position: relative;
+          z-index: 3;
           flex: none;
           min-height: 0;
-          padding-block: 12px calc(clamp(12px, 3dvh, 28px) + env(safe-area-inset-bottom));
-          border-top: 1px solid var(--divider);
+          padding: 8px var(--side) calc(8px + env(safe-area-inset-bottom));
+          gap: 0;
+          font-size: 17px;
+          background: transparent;
           border-bottom: 0;
         }
-        header,
-        .skip-controls {
-          justify-content: center;
-          gap: 12px;
+        /* Keep the labels centered while extending the outer targets to the edges. */
+        header::before {
+          content: "";
+          position: absolute;
+          inset: 10px var(--side) calc(10px + env(safe-area-inset-bottom));
+          background: #222225;
+          border-radius: 32px;
         }
-        header {
-          flex-wrap: wrap;
+        #files-toggle::after,
+        .add-controls > button::after {
+          content: "";
+          position: absolute;
+          inset: -8px 0;
+        }
+        #files-toggle::after {
+          left: calc(-1 * var(--side));
+        }
+        .add-controls > .link-toggle::after {
+          right: calc(-1 * var(--side));
         }
         .link-input {
-          order: -1;
-          width: 100%;
-          max-width: 384px;
-          margin-inline: calc((100% - min(384px, 100%)) / 2);
+          position: absolute;
+          bottom: calc(100% + 14px);
+          inset-inline: max(var(--gutter), 50vw - 192px);
+          width: auto;
+          border-radius: 24px;
+          background: #252527;
+          box-shadow: 0 4px 18px #0008;
+        }
+        header:has(.link-toggle[aria-expanded="true"]) ~ .content .skip-controls {
+          visibility: hidden;
+        }
+        .link-input:focus-within {
+          border-color: #a9aeff;
+        }
+        .link-input input {
+          min-height: 56px;
+          padding-left: 18px;
+          font-size: 16px;
+          outline: none;
         }
         .link-input button {
-          flex: none;
-          min-height: 40px;
-        }
-        header button,
-        .skip {
-          flex: 1 1 0;
-          max-width: 132px;
-          border-radius: 32px;
+          color: #babdff;
+          min-height: 56px;
+          padding-inline: 12px 18px;
+          border-radius: 24px;
+          font-weight: 600;
+          font-size: 15px;
         }
         button,
         summary,
         footer a {
           min-height: 48px;
         }
-        .remove,
-        .toast button {
-          width: 48px;
+        .remove {
+          width: 52px;
+          min-height: 52px;
+          margin-top: 2px;
         }
-        h1,
-        .empty .upload {
-          display: none;
+        .file-entry {
+          min-height: 56px;
+          align-content: center;
         }
-        header .upload svg {
-          display: block;
+        .add-controls {
+          grid-column: span 2;
+          grid-template-columns: var(--files-width) 1fr;
+          background: transparent;
+          box-shadow: none;
+        }
+        .add-controls svg {
+          inset-inline: var(--files-width) auto;
+          transform: translateX(-50%);
+          width: 20px;
+          height: 20px;
         }
         #files-toggle,
-        header .upload {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 8px;
-          padding: 8px;
-          font-weight: 600;
-          touch-action: manipulation;
+        .add-controls > button {
+          padding-inline: 4px;
+          min-height: 68px;
+          font-weight: 550;
+          color: #e3e3e9;
+          outline-offset: -8px;
+          border-radius: 28px;
+        }
+        h1 {
+          display: none;
         }
         #files-toggle {
-          background: #313138;
+          position: relative;
+          display: block;
+          padding-left: 14px;
+          background: transparent;
+          touch-action: manipulation;
         }
-        #files-toggle:is(:active, [aria-expanded="true"]) {
-          background: #37386c;
-          color: #dedfff;
+        .add-controls .link-toggle {
+          padding-right: 14px;
+        }
+        #files-toggle::before {
+          content: "";
+          position: absolute;
+          right: 0;
+          top: 22px;
+          bottom: 22px;
+          width: 1px;
+          background: #444449;
+        }
+        header .add-controls > button:is(:active, :focus-visible, [aria-expanded="true"]),
+        #files-toggle:is(:active, :focus-visible, [aria-expanded="true"]) {
+          background: transparent;
+          color: #b6bafa;
         }
         aside {
           position: absolute;
@@ -678,7 +828,7 @@
         }
         main {
           grid-template-rows: minmax(0, 1fr) auto;
-          padding: 16px var(--gutter);
+          padding: 16px var(--gutter) 4px;
         }
         .player,
         .skip-controls {
@@ -695,35 +845,178 @@
         .player .file-title {
           min-height: 1lh;
           overflow: auto;
+          font-size: 20px;
         }
-        .empty p {
-          margin-bottom: 0;
-        }
-        video.audio {
-          max-width: 384px;
-          align-self: center;
-        }
-        video.audio::-webkit-media-controls-current-time-display,
-        video.audio::-webkit-media-controls-time-remaining-display {
-          order: -1;
-        }
-        video.audio::-webkit-media-controls-play-button {
-          min-width: 48px;
-          height: 48px;
-          background-size: 32px;
-        }
-        video.audio::-webkit-media-controls-timeline {
-          padding-inline: 8px;
+        .empty h2 {
+          font-size: 21px;
         }
         .skip-controls {
+          gap: 12px;
+          width: min(100%, 260px);
+          justify-self: center;
           padding-block: 12px 0;
         }
         .skip {
-          height: 64px;
+          flex: 1;
+          height: 70px;
+          border-radius: 36px;
         }
-        .toast:not([hidden]) {
-          top: auto;
-          bottom: min(180px, 100% - 72px);
+        .skip svg {
+          width: 48px;
+          height: 48px;
+        }
+        .skip span {
+          font-size: 15px;
+        }
+
+        /* Audio uses the same media element as video, with a single transport row. */
+        main.audio {
+          grid-template-columns: minmax(0, 384px);
+          padding-inline: clamp(16px, 6vw, 28px);
+          padding-bottom: clamp(6px, 2.5dvh, 24px);
+        }
+        main.audio .audio-only {
+          display: grid;
+        }
+        main.audio video {
+          display: none;
+        }
+        main.audio .file-title {
+          margin: 0 auto;
+          text-align: center;
+          max-height: 40%;
+        }
+        .artwork {
+          flex: 1;
+          container-type: size;
+          place-items: center;
+          min-height: 0;
+        }
+        .turntable {
+          width: min(124cqh, 94cqw, 340px);
+          overflow: visible;
+          pointer-events: none;
+        }
+        .turntable.spinning .power-light {
+          fill: #ff8056;
+        }
+        .timeline {
+          flex: none;
+          grid-template-columns: 1fr auto 1fr;
+          align-items: center;
+          color: var(--muted);
+          font-size: 13px;
+          font-variant-numeric: tabular-nums;
+        }
+        #seek {
+          grid-column: 1 / -1;
+          appearance: none;
+          width: 100%;
+          margin: 0;
+          height: 56px;
+          background: linear-gradient(to right, #bdc2ff var(--position), #404045 var(--position)) center / 100% 5px no-repeat;
+          cursor: pointer;
+          touch-action: none;
+        }
+        #seek::-webkit-slider-thumb {
+          appearance: none;
+          width: 18px;
+          height: 18px;
+          border-radius: 50%;
+          background: #eeefff;
+        }
+        #seek:active::-webkit-slider-thumb {
+          box-shadow: 0 0 0 7px #bdc2ff38;
+        }
+        #seek::-moz-range-thumb {
+          border: 0;
+          background: #eeefff;
+        }
+        #duration {
+          text-align: right;
+        }
+        /* The timeline sits against the edges of the scrollable player. */
+        .timeline :focus-visible {
+          outline-offset: -5px;
+        }
+        main.audio .skip-controls {
+          width: min(100%, 300px);
+          gap: 0;
+          padding-top: 4px;
+        }
+        main.audio .skip {
+          height: 92px;
+          background: transparent;
+          color: var(--text);
+        }
+        #rate {
+          appearance: none;
+          background: transparent;
+          color: #b6b6c1;
+          border: 0;
+          border-radius: 18px;
+          font: inherit;
+          font-size: 16px;
+          font-weight: 550;
+          text-align: center;
+          padding: 0;
+          width: 88px;
+          height: 54px;
+          cursor: pointer;
+        }
+        @media (max-height: 470px) {
+          main.audio .artwork {
+            display: none;
+          }
+          main.audio .file-title {
+            margin-block: auto;
+            max-height: none;
+          }
+          .empty img {
+            display: none;
+          }
+        }
+        @media (max-height: 340px) {
+          #rate {
+            height: 48px;
+          }
+          main.audio .skip,
+          #play-toggle {
+            height: 64px;
+          }
+          #play-toggle {
+            width: 64px;
+          }
+        }
+        @media (prefers-reduced-motion: no-preference) {
+          .vinyl {
+            animation: turn 1.8s linear infinite paused;
+          }
+          .spinning .vinyl {
+            animation-play-state: running;
+          }
+          .tonearm {
+            transform: rotate(var(--angle, -26deg));
+            transition: transform 540ms cubic-bezier(.3, .1, .2, 1);
+          }
+          .pitch-slider {
+            transition: transform 200ms ease-out;
+          }
+          @keyframes turn {
+            to { transform: rotate(1turn); }
+          }
+          .skip-controls button > * {
+            transition: transform 120ms ease-out;
+          }
+          .skip-controls button:active > * {
+            transform: scale(0.9);
+          }
+          .link-input:not([hidden]) {
+            animation: show-link 150ms ease-out;
+          }
+          @keyframes show-link {
+            from { opacity: 0; transform: translateY(5px); }
+          }
         }
         dialog {
           margin: auto auto max(16px, env(safe-area-inset-bottom));
@@ -759,25 +1052,22 @@
   <body id="app">
     <header>
       <button id="files-toggle" aria-controls="files" aria-expanded="false">
-        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M2 18V6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z" />
-          <path d="M5 5L19 19M19 5L5 19" />
-        </svg>
-        <span>Library</span>
+        Library
       </button>
       <h1>localfiles<span>.stream</span></h1>
-      <form class="link-input" aria-label="Add media from a link">
+      <form id="link-input" class="link-input" aria-label="Add media from a link" hidden>
         <input type="url" id="media-link" placeholder="Paste a media link…" aria-label="Media link"
           title="Direct audio or video link" required autocomplete="off" />
         <button type="submit">Add link</button>
       </form>
       <input type="file" accept="audio/*,video/*" multiple hidden />
-      <button class="upload" hidden>
-        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M5 12h14M12 5v14" />
+      <div class="add-controls" role="group" aria-label="Add media">
+        <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+          <path d="M18 5v26M5 18h26" stroke="currentColor" stroke-width="9" stroke-linecap="round" />
         </svg>
-        Add files
-      </button>
+        <button class="upload">Files</button>
+        <button class="link-toggle" aria-controls="link-input" aria-expanded="false">Links</button>
+      </div>
     </header>
 
     <section class="error-banner" role="alert" hidden>
@@ -801,11 +1091,115 @@
       <main>
         <div class="player">
           <section class="empty">
+            <img src="/icon.svg" width="68" height="68" alt="" />
             <h2>No files yet</h2>
-            <p>Audio or video</p>
-            <button class="upload">Add files</button>
+            <p>Choose a file or paste a media link.</p>
           </section>
           <p hidden>No file selected</p>
+          <div class="artwork audio-only" aria-hidden="true">
+            <!-- Adapted from ben's public-domain Turntable, https://openclipart.org/detail/18971/turntable-by-ben -->
+            <svg class="turntable" viewBox="420 555 884 650">
+              <defs>
+                <linearGradient id="deck" x2=".6" y2="1">
+                  <stop stop-color="#767781"/>
+                  <stop offset=".4" stop-color="#c3c4cc"/>
+                  <stop offset=".76" stop-color="#8d8f99"/>
+                  <stop offset="1" stop-color="#61636f"/>
+                </linearGradient>
+                <linearGradient id="chassis" x2=".98" y2="-.17">
+                  <stop stop-color="#202126"/>
+                  <stop offset=".13" stop-color="#37383f"/>
+                  <stop offset=".18" stop-color="#565762"/>
+                  <stop offset=".32" stop-color="#34343c"/>
+                  <stop offset="1" stop-color="#23242b"/>
+                </linearGradient>
+                <linearGradient id="chrome">
+                  <stop stop-color="#484952"/>
+                  <stop offset=".18" stop-color="#f7f7ff"/>
+                  <stop offset=".42" stop-color="#90929e"/>
+                  <stop offset=".65" stop-color="#525361"/>
+                  <stop offset=".88" stop-color="#cdcdd5"/>
+                  <stop offset="1" stop-color="#55565e"/>
+                </linearGradient>
+                <radialGradient id="reflection" gradientTransform="rotate(-36 .5 .5) translate(0 .37) scale(1 .26)">
+                  <stop stop-color="#71717c"/>
+                  <stop offset="1" stop-color="#14141a"/>
+                </radialGradient>
+                <radialGradient id="grooves" r="1.6%" spreadMethod="repeat">
+                  <stop stop-opacity=".32"/>
+                  <stop offset=".5" stop-color="#a7a9c9" stop-opacity=".09"/>
+                  <stop offset="1" stop-opacity=".32"/>
+                </radialGradient>
+                <path id="arm-tube" d="M1042 665C988 743 1058 778 997 817L945 854"/>
+              </defs>
+
+              <!-- Chassis, feet and pitch control -->
+              <g fill="url(#chassis)" stroke="#09090c" stroke-width="4">
+                <ellipse cx="600" cy="1144" rx="46" ry="35"/>
+                <ellipse cx="1211" cy="1031" rx="46" ry="35"/>
+                <path d="M445 752Q438 700 464 697L1101 599 1285 959Q1289 1014 1260 1025L601 1145Q560 1155 555 1140Z"/>
+              </g>
+              <path fill="url(#deck)" stroke="#c6c7d0" stroke-width="3"
+                d="m451.74 743.36 99.78 337.74c2.1 7.1 20.34 10.2 41.22 4.6 198.18-32.1 467.26-81.9 665.46-113.93 14.6-1.74 26.1-9.23 19.7-29.03l-177.1-343.79-635.17 97.32c-25.3 4.53-23.45 20.73-13.89 47.09z"/>
+              <path fill="#36363f" d="m1105.5 773.85 51.1-7.45 75 144.7-52.7 10.72Z"/>
+              <path stroke="#111117" stroke-width="8" d="m1137 782 63 125"/>
+              <path stroke="#c9cad7" stroke-dasharray="2 10" stroke-width="8" d="m1127 784 62 123"/>
+              <path class="pitch-slider" fill="url(#chrome)" stroke="#18181c" stroke-width="3" d="m1147 837 43-7 9 19-43 7Z"/>
+              <path fill="#24252c" d="m566 1047 65-11 8 26-65 11Zm86 4 23-4 3 9-23 4Zm36-6 22-4 3 9-22 4Z"/>
+              <path fill="url(#chrome)" stroke="#303138" stroke-width="3" d="M572 990a24 16 0 0 1 48 0v22a24 16 0 0 1-48 0Z"/>
+              <ellipse cx="596" cy="990" rx="24" ry="16" fill="#292a31" stroke="#d8d9e0" stroke-width="3"/>
+              <ellipse class="power-light" cx="581" cy="1056" rx="7" ry="5" fill="#774236"/>
+
+              <!-- Rotate in the plane of the platter. The light and spindle stay fixed. -->
+              <g transform="translate(776 820) scale(1 .7)">
+                <circle cy="30" r="268" fill="#232329" stroke="#555660" stroke-width="7"/>
+                <circle cy="23" r="260" fill="url(#chrome)"/>
+                <circle cy="14" r="255" stroke="#23242b" stroke-width="13" stroke-dasharray="6 5"/>
+                <circle r="255" fill="#08080b" stroke="#d3d4da" stroke-width="3"/>
+                <circle r="244" fill="url(#reflection)" stroke="#32323a" stroke-width="3"/>
+                <circle r="232" fill="url(#grooves)"/>
+                <g fill="none" stroke="#07080c" stroke-width="5" opacity=".65">
+                  <circle r="201"/><circle r="156"/><circle r="123"/>
+                </g>
+                <circle r="96" fill="#101014" stroke="#50505a" stroke-width="2"/>
+                <g class="vinyl">
+                  <path fill="none" stroke="#cacbec" stroke-opacity=".33" stroke-width="3"
+                    d="M-229 0a229 229 0 0 1 45-136M208 84a224 224 0 0 1-50 75M-89 0a89 89 0 0 1 178 0"/>
+                  <circle r="81" fill="#b6bafa"/>
+                  <circle cx="25" cy="-34" r="25" fill="#fff3d6"/>
+                  <path fill="#6262ab" d="M-81 0Q-45-48 0-18T81 0A81 81 0 0 1-81 0"/>
+                  <path fill="#363668" d="M-79 18C-16 47 8-36 81 0A81 81 0 0 1-79 18"/>
+                  <path fill="#d8dafc" d="M-30 42h60v5h-60zm10 11h40v4h-40z"/>
+                  <circle r="75" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2"/>
+                </g>
+                <circle r="13" fill="#191925"/>
+                <path fill="url(#chrome)" d="M-8 0v-21a8 8 0 0 1 16 0V0A8 8 0 0 1-8 0"/>
+              </g>
+
+              <!-- Pivot and S-shaped tonearm in the same perspective as the record -->
+              <ellipse cx="1042" cy="700" rx="87" ry="56" fill="url(#chrome)" stroke="#393942" stroke-width="6"/>
+              <ellipse cx="1042" cy="691" rx="68" ry="44" fill="#27272f" stroke="#111116" stroke-width="5"/>
+              <g transform="translate(1042 665) scale(1 .7)">
+                <g class="tonearm">
+                  <g transform="scale(1 1.42857) translate(-1042 -665)">
+                    <path fill="#24242b" stroke="#121217" stroke-width="5" d="m1013 655 40-74q22-22 55 9l-29 74Z"/>
+                    <path stroke="#c9cad2" stroke-width="6" d="M1042 605q26-18 57 7"/>
+                    <use href="#arm-tube" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="24" y="18"/>
+                    <use href="#arm-tube" fill="none" stroke="#1a1a20" stroke-width="22"/>
+                    <use href="#arm-tube" fill="none" stroke="#a6a7b5" stroke-width="16"/>
+                    <use href="#arm-tube" fill="none" stroke="#fff" stroke-width="6" x="-3" y="-2"/>
+                    <ellipse cx="907" cy="912" rx="31" ry="8" fill="#000" opacity=".27"/>
+                    <path fill="#15151c" d="m880 875 60-43 22 15v14l-58 44-24-17Z"/>
+                    <path fill="#ff865f" d="m884 886 12 9 13-8v13l-13 9-12-9Z"/>
+                    <path fill="#dddfe9" d="m880 875 25 18 22-17 1-6 31-22-17-11-32 20-8 1Z"/>
+                    <path stroke="#323239" stroke-width="9" stroke-linecap="round" d="m915 867 9-6m11-8 8-6"/>
+                  </g>
+                </g>
+              </g>
+              <ellipse cx="1042" cy="665" rx="38" ry="30" fill="url(#chrome)" stroke="#27272e" stroke-width="4"/>
+              <ellipse cx="1042" cy="652" rx="34" ry="22" fill="#24242c" stroke="#dddfe8" stroke-width="3"/>
+            </svg>
+          </div>
           <h2 class="file-title" hidden>
             <span class="file-name"></span>
             <span class="badge" aria-label="New, unplayed">New</span>
@@ -818,13 +1212,33 @@
             preload="auto"
             hidden
           ></video>
+          <div class="timeline audio-only">
+            <input type="range" id="seek" aria-label="Playback position" min="0" step="any" value="0" disabled />
+            <span id="elapsed"></span>
+            <select id="rate" aria-label="Playback speed">
+              <option value="0.5">0.5×</option>
+              <option value="0.75">0.75×</option>
+              <option value="1" selected>1×</option>
+              <option value="1.25">1.25×</option>
+              <option value="1.5">1.5×</option>
+              <option value="1.75">1.75×</option>
+              <option value="2">2×</option>
+            </select>
+            <span id="duration"></span>
+          </div>
         </div>
         <div class="skip-controls" hidden>
           <button class="skip" data-skip="-10" aria-label="Skip back 10 seconds" title="Skip back 10 seconds">
-            <svg width="40" height="40" aria-hidden="true">
+            <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
               <path id="skip-arrow" d="M15 8h5a14 14 0 1 1-12.12 7M20 3l-6 5 6 5" />
             </svg>
             <span>10</span>
+          </button>
+          <button class="audio-only" id="play-toggle" aria-label="Play">
+            <svg width="40" height="40" viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M8 5.5Q8 2.5 11 4l17 10q3 2 0 4L11 28q-3 1.5-3-1.5Z" />
+              <path d="M7 6q0-2 2-2h2q2 0 2 2v20q0 2-2 2H9q-2 0-2-2ZM19 6q0-2 2-2h2q2 0 2 2v20q0 2-2 2h-2q-2 0-2-2Z" />
+            </svg>
           </button>
           <button
             class="skip"
@@ -832,7 +1246,7 @@
             aria-label="Skip forward 10 seconds"
             title="Skip forward 10 seconds"
           >
-            <svg width="40" height="40" aria-hidden="true">
+            <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
               <use href="#skip-arrow" transform="translate(40 0) scale(-1 1)" />
             </svg>
             <span>10</span>
@@ -840,6 +1254,9 @@
         </div>
       </main>
       <div class="toast" role="status" hidden>
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+          <path d="m3 9 4 4 8-8" fill="none" stroke="#bdc2ff" stroke-width="2" stroke-linecap="round" />
+        </svg>
         <span></span>
         <button aria-label="Dismiss notification">×</button>
       </div>
@@ -896,8 +1313,17 @@
       // Start the share check and open IndexedDB while reading the library.
       const sharedQueue = read("sharedFiles", (store) => store.getAll());
       const $ = (selector) => document.querySelector(selector);
+      const main = $("main");
       const player = $("#media-player");
       const heading = $(".player .file-title");
+      const turntable = $(".turntable");
+      const tonearm = $(".tonearm");
+      const vinyl = $(".vinyl");
+      const playToggle = $("#play-toggle");
+      const seek = $("#seek");
+      const rate = $("#rate");
+      const elapsedLabel = $("#elapsed");
+      const durationLabel = $("#duration");
       const list = $(".library ul");
       const sidebar = $("#files");
       const menu = $("#files-toggle");
@@ -909,6 +1335,7 @@
       const finishedPrompt = $("#finished-dialog");
       const linkForm = $(".link-input");
       const linkInput = $("#media-link");
+      const linkToggle = $(".link-toggle");
       let finishedFile = null;
       const errorBanner = $(".error-banner");
       const logs = $(".logs");
@@ -1050,7 +1477,20 @@
         row.style.setProperty("--played", `${percent}%`);
       }
       function showTitle(title, item) {
-        title.querySelector(".file-name").textContent = item.name || "Unnamed file";
+        const label = title.querySelector(".file-name");
+        const name = item.name || "Unnamed file";
+        label.textContent = name;
+        if (title === heading) {
+          // Keep the exact filename in the library. Give "Series - Episode" titles two levels.
+          label.title = name;
+          const stem = name.replace(/\.[a-z0-9]{2,5}$/i, "") || name;
+          const parts = stem.split(/\s+[-–—]\s+/);
+          if (parts.length > 1) {
+            const series = document.createElement("small");
+            series.textContent = parts.shift();
+            label.replaceChildren(series, parts.join(" – "));
+          } else label.textContent = stem;
+        }
         title.querySelector(".badge").hidden = !item.isNew;
       }
 
@@ -1074,7 +1514,6 @@
         sidebar.inert = narrow.matches && !open;
         const parent = sidebar.hidden ? document.body : sidebar;
         if (footer.parentElement !== parent) parent.append(footer);
-        $("header .upload").hidden = sidebar.hidden;
         list.hidden = empty;
         $(".library .danger").hidden = empty;
         for (const node of document.querySelectorAll(".empty, .no-files")) node.hidden = !empty;
@@ -1090,8 +1529,8 @@
         stopSkipping();
         if (!open && !$(".scrim").hidden) menu.focus();
         menu.setAttribute("aria-expanded", open);
-        menu.querySelector("span").textContent = open ? "Close" : "Library";
-        $("main").inert = open;
+        menu.textContent = open ? "Close" : "Library";
+        main.inert = open;
         $(".scrim").hidden = !open;
         layout();
         if (open) sidebar.scrollTop = 0;
@@ -1163,20 +1602,34 @@
         if (!count) return false;
         playFile(first, firstBlob);
         clearTimeout(toastTimer);
-        $(".toast span").textContent =
-          `${count} ${shared ? "shared " : ""}file${count === 1 ? "" : "s"} added`;
+        $(".toast span").textContent = count === 1
+          ? (shared ? "Shared file added" : "File added")
+          : `${count} ${shared ? "shared " : ""}files added`;
         toast.hidden = false;
-        toastTimer = setTimeout(dismissToast, 5000);
+        toastTimer = setTimeout(dismissToast, 3000);
         return true;
       }
 
-      for (const button of document.querySelectorAll(".upload")) button.onclick = () => picker.click();
+      $(".upload").onclick = () => picker.click();
       picker.onchange = () => {
         const entries = Array.from(picker.files, (file) => ({ file }));
         picker.value = "";
         addFiles(entries);
       };
 
+      function setLinkInput(open) {
+        const hadFocus = linkForm.contains(document.activeElement);
+        linkForm.hidden = !open;
+        linkToggle.setAttribute("aria-expanded", open);
+        if (open) linkInput.focus();
+        else if (hadFocus) linkToggle.focus();
+      }
+      linkToggle.onclick = () => setLinkInput(linkForm.hidden);
+      linkForm.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape") return;
+        event.stopPropagation();
+        setLinkInput(false);
+      });
       linkInput.oninput = () => linkInput.setCustomValidity("");
       linkForm.onsubmit = async (event) => {
         event.preventDefault();
@@ -1206,7 +1659,10 @@
                 /\.(mp3|m4a|m4b|mp4|webm|ogg|oga|ogv|wav|flac|aac|opus|mov|avi|mkv)$/i.test(name)))
             throw new Error("Use a direct audio or video file link, rather than a webpage.");
           const file = new File([blob], name, { type: blob.type });
-          if (await addFiles([{ file }])) linkInput.value = "";
+          if (await addFiles([{ file }])) {
+            linkInput.value = "";
+            setLinkInput(false);
+          }
         } catch (error) {
           linkInput.readOnly = false;
           linkInput.setCustomValidity(error instanceof TypeError
@@ -1230,7 +1686,7 @@
         if (!current || finishedPrompt.open) return;
         stopSkipping();
         finishedFile = current;
-        $("#finished-name").textContent = `${current.name} has finished. Remove it from this library?`;
+        $("#finished-name").textContent = current.name;
         const nextButton = finishedPrompt.querySelector('[value="next"]');
         nextButton.disabled = !adjacentFile(current);
         nextButton.title = nextButton.disabled ? "No next file in the library" : "";
@@ -1257,9 +1713,61 @@
       };
       finishedPrompt.onclose = () => { finishedFile = null; };
 
+      function timeLabel(seconds) {
+        const total = Math.floor(seconds);
+        const minutes = Math.floor(total / 60);
+        const pad = (value) => String(value).padStart(2, "0");
+        const hours = Math.floor(minutes / 60);
+        return (hours ? hours + ":" + pad(minutes % 60) : minutes) + ":" + pad(total % 60);
+      }
+
+      function updateAudioControls() {
+        const duration = Number.isFinite(player.duration) ? player.duration : 0;
+        const position = Math.min(player.currentTime, duration);
+        const progress = duration ? position / duration : 0;
+        playToggle.setAttribute("aria-label", player.paused ? "Play" : "Pause");
+        seek.disabled = !duration;
+        seek.max = duration;
+        seek.value = position;
+        seek.style.setProperty("--position", `${100 * progress}%`);
+        // The stylus crosses the playable grooves from -9° to 11° around the arm pivot.
+        const parked = player.ended || (player.paused && !position);
+        tonearm.style.setProperty("--angle", parked ? "-26deg" : `${-9 + 20 * progress}deg`);
+        const elapsed = timeLabel(position);
+        const length = duration ? timeLabel(duration) : "–:––";
+        if (elapsedLabel.textContent !== elapsed || durationLabel.textContent !== length) {
+          seek.setAttribute("aria-valuetext", `${elapsed} of ${length}`);
+          elapsedLabel.textContent = elapsed;
+          durationLabel.textContent = length;
+        }
+      }
+      playToggle.onclick = () => {
+        if (player.paused) playFile(current);
+        else player.pause();
+      };
+      seek.oninput = () => {
+        player.currentTime = seek.valueAsNumber;
+        updateAudioControls();
+      };
+      rate.onchange = () => { player.playbackRate = Number(rate.value); };
+      function syncRecordSpeed() {
+        vinyl.getAnimations()[0]?.updatePlaybackRate(player.playbackRate);
+      }
+      vinyl.onanimationstart = syncRecordSpeed;
+      player.onratechange = () => {
+        rate.value = player.playbackRate;
+        syncRecordSpeed();
+        const offset = 25 * Math.log2(Math.max(.5, Math.min(2, player.playbackRate)));
+        $(".pitch-slider").style.transform = `translate(${offset}px, ${2 * offset}px)`;
+      };
+      for (const event of ["playing", "pause", "waiting", "ended", "emptied"]) {
+        player.addEventListener(event, () => turntable.classList.toggle("spinning", event === "playing"));
+      }
+
       let lastSave = 0;
       function syncPlayback({ type } = {}) {
         if (!current || !player.src) return;
+        if (main.classList.contains("audio")) updateAudioControls();
         if (Number.isFinite(player.duration)) current.duration = player.duration;
         if (player.readyState && type !== "durationchange") current.progress = player.currentTime;
         const row = rows.get(current.id);
@@ -1408,10 +1916,10 @@
         if (item && checkpoint && checkpoint.id !== item.id) saveLibrary();
         rows.get(current?.id)?.setAttribute("aria-current", "false");
         current = item;
+        main.classList.toggle("audio", !!item?.type?.startsWith("audio/"));
         if (item) {
           rows.get(item.id)?.setAttribute("aria-current", "true");
           showTitle(heading, item);
-          player.classList.toggle("audio", !!item.type?.startsWith("audio/"));
         }
         if (navigator.mediaSession) {
           navigator.mediaSession.metadata = item && "MediaMetadata" in window
@@ -1435,9 +1943,10 @@
           if (blob === undefined) blob = await readBlob(item);
           if (current !== item || player.src) return;
           if (!blob && !item.data) return forgetFile(item);
-          if (blob?.type.startsWith("audio/")) player.classList.add("audio");
+          if (blob?.type.startsWith("audio/")) main.classList.add("audio");
           player.src = blob ? URL.createObjectURL(blob) : item.data;
           player.currentTime = item.progress;
+          updateAudioControls();
         }
         player.play().catch((error) => {
           if (error.name !== "AbortError") console.warn("Playback", error);
