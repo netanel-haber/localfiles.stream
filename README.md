@@ -9,6 +9,7 @@ A minimalistic, offline-first PWA for playing local audio and video files that r
 
 - Offline-first: Works without internet connection
 - PWA: Installable on your device
+- On phones, open the library with the **Library** button or swipe right from the left edge of the player area.
 - Choose **Links** beside **Add files** to reveal the link field, then paste a direct audio/video URL into **Add link** to download it into the offline library (up to 1,000 MiB). The source server must allow cross-origin downloads.
 - When playback finishes, choose **Yes**, **No**, or **Yes, and play next** to remove the file from the library. No answer is preselected. Next follows library addition order and is unavailable at the end.
 - Supported headphone and system media controls: play/pause, stop (keeps your place), seek backward/forward (10 seconds by default), and previous/next file. Lock-screen controls show the file name and playback position. Available actions depend on your browser and device.

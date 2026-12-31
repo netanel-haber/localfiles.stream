@@ -1127,6 +1127,40 @@
       $(".scrim").onclick = () => setMenu(false);
       narrow.onchange = () => setMenu(false);
 
+      // Recognize an inward swipe without reserving any screen space.
+      const content = $(".content");
+      let librarySwipe = null;
+      content.addEventListener("touchstart", (event) => {
+        librarySwipe = null;
+        if (!narrow.matches || menu.getAttribute("aria-expanded") === "true" ||
+            prompt.open || finishedPrompt.open || event.touches.length !== 1 ||
+            event.target.closest("button, a, input, textarea, select, video, [contenteditable]")) return;
+        const touch = event.touches[0];
+        if (touch.clientX <= 40) librarySwipe = { x: touch.clientX, y: touch.clientY };
+      }, { passive: true });
+      content.addEventListener("touchmove", (event) => {
+        if (!librarySwipe) return;
+        if (!narrow.matches || prompt.open || finishedPrompt.open ||
+            event.touches.length !== 1 || !event.cancelable) {
+          librarySwipe = null;
+          return;
+        }
+        const dx = event.touches[0].clientX - librarySwipe.x;
+        const dy = Math.abs(event.touches[0].clientY - librarySwipe.y);
+        if (dx < -12 || (dy > 12 && dy > Math.abs(dx))) {
+          librarySwipe = null;
+          return;
+        }
+        if (dx <= 12 || dx <= dy * 1.5) return;
+        event.preventDefault();
+        if (dx >= 64) {
+          librarySwipe = null;
+          setMenu(true);
+        }
+      }, { passive: false });
+      for (const event of ["touchend", "touchcancel"])
+        content.addEventListener(event, () => { librarySwipe = null; }, { passive: true });
+
       // Chrome's visual viewport can be shorter than 100dvh when browser bars return.
       function fitViewport() {
         if (visualViewport.scale === 1) document.body.style.maxHeight = `${visualViewport.height}px`;
